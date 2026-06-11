@@ -23,11 +23,11 @@
 #' @export
 #' @examples
 #' \donttest{
-#' sim <- simulate_uddbart_data(n = 60, seed = 1)
+#' sim <- simulate_uddbart_data(n = 40, seed = 1)
 #' prep <- prepare_uddbart_data(sim$long, sim$event)
 #' Z <- construct_latent_state(sim$long, prep$risk)
 #' h <- fit_bart_hazard(Z, prep$risk$t_end, prep$risk$y,
-#'                      ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+#'                      ntree = 20, ndpost = 50, nskip = 25, seed = 1)
 #' }
 fit_bart_hazard <- function(Z, grid_time, y,
                             ntree = 200L, ndpost = 1000L,
@@ -45,7 +45,7 @@ fit_bart_hazard <- function(Z, grid_time, y,
   if (!all(y %in% c(0L, 1L))) .stop("`y` must be 0/1.")
 
   X <- cbind(Z, a_k = grid_time)
-  if (!is.null(seed)) set.seed(seed)
+  .use_local_seed(seed)
 
   bart <- BART::lbart(
     x.train = X, y.train = y,

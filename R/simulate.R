@@ -46,7 +46,7 @@ simulate_uddbart_data <- function(n = 200,
                                   slope_mean = -0.10, slope_sd = 0.06,
                                   sigma = 0.3,
                                   seed = NULL) {
-  if (!is.null(seed)) set.seed(seed)
+  .use_local_seed(seed)
   if (n < 1) .stop("`n` must be >= 1.")
 
   long_list <- vector("list", n)

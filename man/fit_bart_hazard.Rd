@@ -45,11 +45,11 @@ interval contributes one binary observation.
 }
 \examples{
 \donttest{
-sim <- simulate_uddbart_data(n = 60, seed = 1)
+sim <- simulate_uddbart_data(n = 40, seed = 1)
 prep <- prepare_uddbart_data(sim$long, sim$event)
 Z <- construct_latent_state(sim$long, prep$risk)
 h <- fit_bart_hazard(Z, prep$risk$t_end, prep$risk$y,
-                     ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+                     ntree = 20, ndpost = 50, nskip = 25, seed = 1)
 }
 }
 \seealso{

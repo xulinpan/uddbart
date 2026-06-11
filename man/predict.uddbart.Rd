@@ -42,9 +42,9 @@ draw, so the credible interval carries full posterior uncertainty.
 }
 \examples{
 \donttest{
-sim <- simulate_uddbart_data(n = 120, seed = 1)
+sim <- simulate_uddbart_data(n = 40, seed = 1)
 fit <- uddbart(sim$long, sim$event, grid_by = 3,
-               ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+               ntree = 20, ndpost = 50, nskip = 25, seed = 1)
 nd <- data.frame(patient_id = sim$event$patient_id[1:3], landmark = 12)
 predict(fit, sim$long, nd, horizon = c(6, 12, 24))
 }

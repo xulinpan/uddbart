@@ -32,7 +32,7 @@ and dynamic prediction returns $\pi_i(t,\tau) = 1 - S_i(t+\tau)/S_i(t)$.
 
 ```{r sim}
 library(uddbart)
-sim <- simulate_uddbart_data(n = 150, seed = 1)
+sim <- simulate_uddbart_data(n = 80, seed = 1)
 str(sim$event)
 ```
 
@@ -49,7 +49,7 @@ Or end to end with `uddbart()`:
 
 ```{r fit, eval = has_bart}
 fit <- uddbart(sim$long, sim$event, grid_by = 3,
-               ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+               ntree = 30, ndpost = 100, nskip = 50, seed = 1)
 fit
 summary(fit)
 ```
@@ -79,7 +79,7 @@ already in the `L`/`R`/`C`/`delta` interval-censored format.
 ```{r cml, eval = has_bart}
 data(cml_long); data(cml_event)
 cml_fit <- uddbart(cml_long, cml_event, grid_by = 3,
-                   ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+                   ntree = 30, ndpost = 100, nskip = 50, seed = 1)
 nd <- data.frame(patient_id = cml_event$patient_id[3], landmark = 6)
 predict(cml_fit, cml_long, nd, horizon = c(6, 12, 24))
 ```

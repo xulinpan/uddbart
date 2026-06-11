@@ -2,6 +2,25 @@
 
 .stop <- function(...) stop("uddbart: ", ..., call. = FALSE)
 
+## Set the RNG seed locally: seed the generator for reproducibility but restore
+## the caller's global RNG state when the calling function returns, so the
+## package never leaves a side effect on `.Random.seed` (CRAN policy). The
+## restoration is registered on the *caller's* frame via `on.exit`.
+.use_local_seed <- function(seed, frame = parent.frame()) {
+  if (is.null(seed)) return(invisible(NULL))
+  if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+    old <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
+    restore <- bquote(assign(".Random.seed", .(old), envir = globalenv()))
+  } else {
+    restore <- quote(suppressWarnings(rm(".Random.seed", envir = globalenv())))
+  }
+  ## quote = TRUE so `restore` is registered as the (deferred) exit expression
+  ## rather than evaluated now.
+  do.call(on.exit, list(restore, add = TRUE), envir = frame, quote = TRUE)
+  set.seed(seed)
+  invisible(NULL)
+}
+
 .require_cols <- function(df, cols, what = "data") {
   miss <- setdiff(cols, names(df))
   if (length(miss)) {

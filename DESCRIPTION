@@ -10,7 +10,7 @@ Description: A unified latent-state Bayesian nonparametric survival framework
     event times (U-DDBART-IC). Biomarker histories are summarised into a latent
     molecular-response state, a discrete-time interval hazard is modelled on a
     fixed follow-up grid with logit-link Bayesian Additive Regression Trees
-    (BART), survival probabilities follow from the discrete-time product, and
+    ('BART'), survival probabilities follow from the discrete-time product, and
     the interval-censored likelihood links the model to observed left/right
     interval endpoints. The fitted model produces dynamic, landmark-based risk
     predictions of the form 1 - S(t + tau) / S(t) with full posterior
@@ -22,6 +22,7 @@ Description: A unified latent-state Bayesian nonparametric survival framework
     latent-state sampling.
 License: MIT + file LICENSE
 Encoding: UTF-8
+Language: en-US
 LazyData: true
 Depends: R (>= 4.1.0)
 Imports:

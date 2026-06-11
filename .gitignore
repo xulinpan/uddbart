@@ -8,3 +8,7 @@
 ..Rcheck/
 *.tar.gz
 .DS_Store
+
+# built vignette output
+vignettes/*.html
+vignettes/*.R

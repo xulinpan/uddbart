@@ -31,9 +31,9 @@
 #' @export
 #' @examples
 #' \donttest{
-#' sim <- simulate_uddbart_data(n = 120, seed = 1)
+#' sim <- simulate_uddbart_data(n = 40, seed = 1)
 #' fit <- uddbart(sim$long, sim$event, grid_by = 3,
-#'                ntree = 50, ndpost = 200, nskip = 100, seed = 1)
+#'                ntree = 20, ndpost = 50, nskip = 25, seed = 1)
 #' fit
 #' }
 uddbart <- function(long, event,

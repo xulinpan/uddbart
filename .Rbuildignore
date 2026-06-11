@@ -7,4 +7,4 @@
 ^\.gitignore$
 ^doc$
 ^Meta$
-^cran-
+^cran-comments\.md$
