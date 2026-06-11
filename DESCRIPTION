@@ -1,0 +1,41 @@
+Package: uddbart
+Type: Package
+Title: Unified Dynamic Deep BART for Interval-Censored Survival
+Version: 0.1.0
+Authors@R:
+    person("Xulin", "Pan", email = "xulinpanias@gmail.com",
+           role = c("aut", "cre"))
+Description: A unified latent-state Bayesian nonparametric survival framework
+    for irregularly sampled longitudinal biomarker data with interval-censored
+    event times (U-DDBART-IC). Biomarker histories are summarised into a latent
+    molecular-response state, a discrete-time interval hazard is modelled on a
+    fixed follow-up grid with logit-link Bayesian Additive Regression Trees
+    (BART), survival probabilities follow from the discrete-time product, and
+    the interval-censored likelihood links the model to observed left/right
+    interval endpoints. The fitted model produces dynamic, landmark-based risk
+    predictions of the form 1 - S(t + tau) / S(t) with full posterior
+    uncertainty. The method is motivated by predicting time to deep molecular
+    response (MR4.5) from BCR-ABL monitoring in chronic myeloid leukaemia, but
+    applies to any irregular-longitudinal, interval-censored setting. Version
+    0.1 represents the latent state with engineered trajectory features; later
+    versions will add a recurrent (GRU) latent-state encoder and fully Bayesian
+    latent-state sampling.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports:
+    BART (>= 2.9),
+    stats,
+    graphics,
+    grDevices
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+RoxygenNote: 7.3.1
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+URL: https://github.com/xulinpanias/uddbart
+BugReports: https://github.com/xulinpanias/uddbart/issues
