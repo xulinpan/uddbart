@@ -67,8 +67,12 @@ predict.uddbart <- function(object, long, newdata, horizon,
     pid <- as.character(newdata[[id]][r])
     t_lm <- newdata[[landmark]][r]
     rows <- by_id[[pid]]
-    tt <- if (is.null(rows)) numeric(0) else lo[[tcol]][rows]
-    vv <- if (is.null(rows)) numeric(0) else lo[[mcol]][rows]
+    if (is.null(rows)) {
+      .stop("patient ", pid, " in newdata has no rows in long; ",
+            "biomarker history is required to predict.")
+    }
+    tt <- lo[[tcol]][rows]
+    vv <- lo[[mcol]][rows]
     Z <- matrix(0, nrow = Kl, ncol = 9)
     for (k in seq_len(Kl)) {
       ref <- min(a_lo[k], t_lm)
@@ -108,7 +112,3 @@ predict.uddbart <- function(object, long, newdata, horizon,
     out[[r]] <- df[, c(id, setdiff(names(df), id))]
   }
   res <- do.call(rbind, out)
-  names(res)[names(res) == "landmark"] <- landmark
-  rownames(res) <- NULL
-  res
-}

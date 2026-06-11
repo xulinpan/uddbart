@@ -43,9 +43,16 @@ compute_survival_from_hazard <- function(hazard, risk,
   by_id <- split(seq_len(nrow(risk)), risk[[id]])
   for (idx in by_id) {
     idx <- idx[order(risk$interval[idx])]
-    surv <- t(apply(1 - H[, idx, drop = FALSE], 1, cumprod))
-    ## apply() drops to a vector when a patient has a single interval.
-    if (nrow(H) == 1L) surv <- matrix(surv, nrow = 1)
+    ## cumulative product across each patient interval set, draw by draw.
+    ## Build the result with an explicit (draws x intervals) shape so the
+    ## single-interval case (e.g. an early responder) is handled correctly
+    ## rather than relying on apply()/t() simplification.
+    surv <- matrix(NA_real_, nrow = nrow(H), ncol = length(idx))
+    run <- rep(1, nrow(H))
+    for (j in seq_along(idx)) {
+      run <- run * (1 - H[, idx[j]])
+      surv[, j] <- run
+    }
     S[, idx] <- surv
   }
 
@@ -55,13 +62,4 @@ compute_survival_from_hazard <- function(hazard, risk,
     risk[[id]], risk$interval, risk$t_end, haz_mean, surv_mean,
     stringsAsFactors = FALSE
   )
-  names(summ) <- c(id, "interval", "t_end", "hazard", "surv")
-  if (nrow(H) > 1L) {
-    a <- (1 - level) / 2
-    ql <- apply(S, 2, stats::quantile, probs = a, names = FALSE)
-    qu <- apply(S, 2, stats::quantile, probs = 1 - a, names = FALSE)
-    summ$surv_lower <- ql
-    summ$surv_upper <- qu
-  }
-  list(surv_draws = S, summary = summ)
-}
+  names(summ) <- c(id, "interval", "t_end", "hazard", "

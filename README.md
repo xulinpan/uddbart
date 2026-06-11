@@ -39,6 +39,7 @@ cohort is bundled.
 | `interval_survival_likelihood()` | interval-censored (log-)likelihood |
 | `uddbart()` | end-to-end fit |
 | `predict.uddbart()` | dynamic landmark risk `π(t, τ)` |
+| `brier_score()`, `auc_td()`, `calibration_table()` | IPCW predictive-performance evaluation |
 
 ## Installation
 
@@ -59,14 +60,10 @@ nd <- data.frame(patient_id = sim$event$patient_id[1:3], landmark = 12)
 predict(fit, sim$long, nd, horizon = c(6, 12, 24))
 ```
 
-See `vignette("uddbart")` and `?cml_data` for the bundled real CML cohort.
+See `vignette("uddbart")` and `?cml_data` for the bundled real CML cohort. An
+R Journal manuscript and a reproducible replication script (simulation study
+versus a landmark Cox baseline, plus the CML application) are in `paper/`.
 
 ## Roadmap
 
-Version 0.1 (this release) uses engineered latent-state features. Version 0.2
-will add a recurrent (GRU) latent-state encoder; version 0.3 a fully Bayesian
-latent-state model with posterior sampling and credible intervals throughout.
-
-## License
-
-MIT © Xulin Pan
+Version 0.1 (

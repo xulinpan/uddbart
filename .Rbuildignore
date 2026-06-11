@@ -5,6 +5,7 @@
 ^README\.md$
 ^\.github$
 ^\.gitignore$
+^paper$
 ^doc$
 ^Meta$
-^cran-comments\.md$
+^cran-commen

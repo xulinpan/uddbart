@@ -7,5 +7,5 @@
   (logit-link BART), `compute_survival_from_hazard()`,
   `interval_survival_likelihood()`, `uddbart()`, and `predict.uddbart()` for
   the dynamic target `pi(t, tau) = 1 - S(t+tau)/S(t)`.
-* `print`, `summary` and `plot` methods.
-* Bundled anonymised CML molecular-monitoring cohort (`cml_long`, `cml_event`).
+* Predictive-performance evaluation with IPCW: `brier_score()` (time-dependent
+  and integrated Brier score), `auc_td()` 

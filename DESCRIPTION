@@ -1,6 +1,6 @@
 Package: uddbart
 Type: Package
-Title: Unified Dynamic Deep BART for Interval-Censored Survival
+Title: Unified Dynamic Deep 'BART' for Interval-Censored Survival
 Version: 0.1.0
 Authors@R:
     person("Xulin", "Pan", email = "xulinpanias@gmail.com",
@@ -40,4 +40,4 @@ RoxygenNote: 7.3.1
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 URL: https://github.com/xulinpanias/uddbart
-Bug
+B

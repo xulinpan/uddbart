@@ -84,9 +84,8 @@ nd <- data.frame(patient_id = cml_event$patient_id[3], landmark = 6)
 predict(cml_fit, cml_long, nd, horizon = c(6, 12, 24))
 ```
 
-## Roadmap
+## Evaluating predictions
 
-Version 0.1 uses engineered latent-state features. Version 0.2 will replace
-them with a recurrent encoder
-$Z_{ij} = \mathrm{GRU}_\theta(Z_{i,j-1}, X_{ij}, \Delta t_{ij})$, and version
-0.3 a fully Bayesian latent-state model.
+The package includes inverse-probability-of-censoring-weighted (IPCW) measures
+of predictive performance that operate directly on a prediction data frame, so
+they apply equally to `uddbart` and to any competing

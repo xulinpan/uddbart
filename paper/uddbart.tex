@@ -1,0 +1,209 @@
+\title{uddbart: Dynamic Interval-Censored Risk Prediction from Irregular
+Longitudinal Biomarkers with BART}
+\author{by Xulin Pan}
+
+\maketitle
+
+\abstract{
+Predicting when an interval-censored event will occur from sparsely and
+irregularly measured longitudinal biomarkers is a recurring problem in clinical
+monitoring, yet existing R tooling treats the longitudinal model, the survival
+model, and the dynamic-prediction step as separate concerns. The
+\CRANpkg{uddbart} package implements U-DDBART-IC, a unified latent-state
+framework that summarises each subject's biomarker history into a latent state,
+models a discrete-time interval hazard with logit-link Bayesian additive
+regression trees (BART), accumulates survival on a follow-up grid, and returns
+landmark dynamic predictions of the form $\pi_i(t,\tau) = 1 - S_i(t+\tau) /
+S_i(t)$ with full posterior uncertainty. The package ships a generative
+simulator, inverse-probability-of-censoring-weighted evaluation tools (Brier
+score, time-dependent AUC, calibration), and an anonymised chronic myeloid
+leukaemia (CML) cohort. We describe the model, the software interface, a
+simulation study assessing recovery and predictive accuracy against a landmark
+Cox baseline, and an application to predicting time to deep molecular response.
+}
+
+\section{Introduction}
+
+Many clinical settings monitor patients through a biomarker measured at
+irregular, patient-driven visit times, and the event of interest---reaching a
+response threshold, relapse, progression---is only known to fall between two
+visits, i.e.\ it is \emph{interval-censored}. A motivating example is the
+management of chronic myeloid leukaemia (CML), where the \emph{BCR-ABL}
+transcript ratio is tracked over years and the clinically meaningful event is
+the first attainment of deep molecular response (MR4.5). The prediction question
+is inherently dynamic: given everything observed up to a landmark time $t$, what
+is the probability of the event within a window $\tau$?
+
+Three modelling ingredients are needed: a way to turn an irregular,
+variable-length biomarker history into fixed-dimensional predictors; a flexible
+hazard model that captures non-linear and interaction effects without manual
+specification; and an interval-censored likelihood with honest uncertainty.
+Existing R packages each supply one or two of these. Joint models
+(\CRANpkg{JMbayes2}, \CRANpkg{joineRML}) couple a longitudinal mixed model to a
+proportional-hazards submodel but assume a parametric trajectory and linear
+association. BART implementations (\CRANpkg{BART}, \CRANpkg{dbarts}) provide
+flexible non-parametric regression and a discrete-time survival mode, but do not
+address irregular longitudinal histories or interval censoring directly.
+Discrete-time survival tooling (\CRANpkg{discSurv}) and interval-censored
+estimation (\CRANpkg{icenReg}) handle censoring structure but not biomarker
+summarisation or tree-based hazards. Landmarking tooling (\CRANpkg{dynpred})
+formalises dynamic prediction but leaves the hazard model to the user.
+
+\pkg{uddbart} unifies these steps behind a single fit-and-predict interface.
+Table~\ref{tab:related} situates it against related packages. The contribution
+is not a new estimator in isolation but a coherent, reproducible pipeline---with
+a simulator and IPCW evaluation tooling---for a problem that currently requires
+stitching several packages together by hand.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+Package & Irregular & Flexible & Interval & Dynamic \\
+        & long.\ history & hazard & censoring & prediction \\
+\midrule
+\pkg{JMbayes2}  & partial & no  & no  & yes \\
+\pkg{BART}      & no      & yes & no  & partial \\
+\pkg{discSurv}  & no      & no  & grouped & partial \\
+\pkg{icenReg}   & no      & no  & yes & no  \\
+\pkg{dynpred}   & no      & no  & no  & yes \\
+\pkg{uddbart}   & yes     & yes & grouped & yes \\
+\bottomrule
+\end{tabular}
+\caption{Capabilities of related R packages for the irregular-longitudinal,
+interval-censored dynamic-prediction problem. ``grouped'' denotes
+discrete-time (grouped) handling of interval censoring on a follow-up grid.}
+\label{tab:related}
+\end{table}
+
+\section{The U-DDBART-IC model}
+
+For subject $i$ we observe biomarker measurements $\{(t_{ij}, X_{ij})\}$ at
+irregular times $0 < t_{i1} < \cdots < t_{in_i}$, where for the CML example
+$X_{ij} = \log_{10}(\text{\emph{BCR-ABL}/\emph{ABL}})_{ij}$. The event time
+$T_i$ is interval-censored, $L_i < T_i \le R_i$, or right-censored at $C_i$. The
+data flow is
+\begin{equation}
+  \mathcal{H}_i(t) \;\rightarrow\; Z_i(t) \;\rightarrow\;
+  \lambda_i(t) \;\rightarrow\; S_i(t) \;\rightarrow\; T_i,
+\end{equation}
+with $\mathcal{H}_i(t) = \{X_i(s) : s \le t\}$ the history, $Z_i(t)$ a latent
+state, $\lambda_i$ the hazard and $S_i$ the survival function.
+
+\paragraph{Latent state.} Version~0.1 represents $Z_i(t)$ with nine engineered
+trajectory features computed from the history available at $t$: the current,
+baseline and previous biomarker values; the last visit gap; the local slope;
+the cumulative decline from baseline; the best (lowest) value so far; the
+treatment duration; and the number of visits. These are deterministic and
+require no tuning, and---crucially for dynamic prediction---use only information
+available at $t$.
+
+\paragraph{Discrete-time hazard.} On a follow-up grid
+$0 = a_0 < a_1 < \cdots < a_K$ (e.g.\ quarterly, $a_k = 3k$), the hazard of the
+interval $(a_{k-1}, a_k]$ is modelled with logit-link BART,
+\begin{equation}
+  \operatorname{logit}(\lambda_{ik}) = f_{\mathcal{B}}(Z_{ik}, a_k),
+  \qquad
+  f_{\mathcal{B}}(z, a) = \sum_{m=1}^{M} g(z, a; \mathcal{T}_m, \mu_m),
+\end{equation}
+a sum of $M$ regression trees with the usual BART priors, fitted by
+\code{BART::lbart}. Each at-risk interval contributes one Bernoulli observation
+$y_{ik}$, equal to one only in the interval in which the event is first observed.
+
+\paragraph{Survival and likelihood.} Survival accumulates as
+$S_i(a_k) = \prod_{\ell \le k}(1 - \lambda_{i\ell})$, and the
+interval-censored likelihood contribution is
+\begin{equation}
+  \mathcal{L}_i = \bigl[S_i(L_i) - S_i(R_i)\bigr]^{\delta_i}\,
+                  \bigl[S_i(C_i)\bigr]^{1 - \delta_i}.
+\end{equation}
+The discrete-time Bernoulli factorisation of the grouped risk set is the
+standard device whose product matches this likelihood evaluated on the grid.
+
+\paragraph{Dynamic prediction.} The prediction target at landmark $t$ and
+horizon $\tau$ is
+\begin{equation}
+  \pi_i(t, \tau)
+  = P\bigl(T_i \le t + \tau \mid T_i > t, \mathcal{H}_i(t)\bigr)
+  = 1 - \frac{S_i(t + \tau)}{S_i(t)} .
+\end{equation}
+The latent state for future intervals is frozen at the landmark, since no
+biomarkers are observed after $t$, and the survival ratio is formed draw by
+draw across the BART posterior so that the reported credible interval carries
+full posterior uncertainty.
+
+\section{Using the package}
+
+The pipeline can be run end to end or stage by stage. The simulator generates
+data in the expected format.
+
+\begin{example}
+library(uddbart)
+sim  <- simulate_uddbart_data(n = 150, seed = 1)
+fit  <- uddbart(sim$long, sim$event, grid_by = 3,
+                ntree = 50, ndpost = 500, nskip = 250, seed = 1)
+nd   <- data.frame(patient_id = sim$event$patient_id[1:3], landmark = 12)
+pred <- predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+\end{example}
+
+\noindent The components---\code{prepare\_uddbart\_data},
+\code{construct\_latent\_state}, \code{fit\_bart\_hazard},
+\code{compute\_survival\_from\_hazard} and
+\code{interval\_survival\_likelihood}---are exported so that each stage can be
+inspected or replaced. \code{build}-style helpers and the \code{print},
+\code{summary} and \code{plot} methods round out the interface.
+
+\section{Evaluation tools}
+
+\pkg{uddbart} provides inverse-probability-of-censoring-weighted
+\citep{graf1999} estimators of predictive performance that operate directly on a
+prediction data frame: \code{brier\_score} (time-dependent and integrated Brier
+score), \code{auc\_td} (cumulative/dynamic time-dependent AUC) and
+\code{calibration\_table}. Because they take predictions as input, they can be
+applied to competitor models for head-to-head comparison.
+
+\begin{example}
+bs <- brier_score(pred, sim$event)   # IPCW Brier + attr(bs, "IBS")
+au <- auc_td(pred, sim$event)        # time-dependent AUC
+\end{example}
+
+\section{Simulation study}
+
+We assess (i) whether the model recovers the data-generating risk ordering and
+(ii) out-of-sample predictive accuracy against a landmark Cox baseline. Data are
+generated by \code{simulate\_uddbart\_data}, in which a latent linear
+log-biomarker trajectory crosses a threshold to trigger the event; visit times
+are irregular and the event is interval-censored between visits. We fit
+U-DDBART-IC and a landmark Cox model using the same engineered latent state on a
+training set, and evaluate IPCW Brier score and time-dependent AUC on a held-out
+set at landmark $t = 12$ months over horizons $\tau \in \{6, 12, 24\}$. The full
+code is in \code{uddbart-replication.R}.
+
+\emph{[Results table to be inserted from the replication script. Reported
+quantities: integrated Brier score and time-dependent AUC for U-DDBART-IC versus
+the landmark Cox baseline, with Monte Carlo standard errors over replicates.
+The replication script writes these to} \code{paper/results-simulation.csv}.\emph{]}
+
+\section{Application: time to deep molecular response in CML}
+
+The bundled \code{cml\_long} and \code{cml\_event} datasets contain anonymised
+\emph{BCR-ABL} monitoring for 84 imatinib-treated CML patients (67 events,
+17 censored), already in the interval-censored format. We fit U-DDBART-IC,
+predict dynamic risk of MR4.5 from a six-month landmark, and report
+discrimination and calibration via the evaluation tools. \emph{[Figure and
+numbers produced by} \code{uddbart-replication.R}\emph{.]}
+
+\section{Summary and future work}
+
+\pkg{uddbart} packages a complete, reproducible pipeline for dynamic
+interval-censored risk prediction from irregular longitudinal biomarkers, with
+flexible tree-based hazards and built-in IPCW evaluation. Planned extensions
+replace the engineered latent state with a recurrent (GRU) encoder
+$Z_{ij} = \mathrm{GRU}_\theta(Z_{i,j-1}, X_{ij}, \Delta t_{ij})$ (version~0.2)
+and add fully Bayesian latent-state sampling (version~0.3).
+
+\bibliography{uddbart}
+
+\address{Xulin Pan\\
+ORCID: 0000-0002-1072-2539\\
+\email{xulinpanias@gmail.com}}
