@@ -4,7 +4,8 @@ Title: Unified Dynamic Deep BART for Interval-Censored Survival
 Version: 0.1.0
 Authors@R:
     person("Xulin", "Pan", email = "xulinpanias@gmail.com",
-           role = c("aut", "cre"))
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-1072-2539"))
 Description: A unified latent-state Bayesian nonparametric survival framework
     for irregularly sampled longitudinal biomarker data with interval-censored
     event times (U-DDBART-IC). Biomarker histories are summarised into a latent
@@ -39,4 +40,4 @@ RoxygenNote: 7.3.1
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 URL: https://github.com/xulinpanias/uddbart
-BugReports: https://github.com/xulinpanias/uddbart/issues
+Bug
