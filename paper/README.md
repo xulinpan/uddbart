@@ -1,15 +1,15 @@
-# R Journal article for uddbart
+# Manuscript: Computational Statistics & Data Analysis (CSDA)
 
-Source for the R Journal submission. Not part of the R package build
+Source for the CSDA submission. Not part of the R package build
 (`paper/` is listed in `.Rbuildignore`).
 
 ## Files
 
-- `RJwrapper.tex` — wrapper that loads the R Journal style and `\input`s the article.
-- `uddbart.tex` — the article body.
-- `uddbart.bib` — bibliography.
-- `uddbart-replication.R` — reproduces the simulation study and CML application;
-  writes `results-simulation.csv` and `figure-cml-calibration.pdf`.
+- `uddbart-csda.tex` — the manuscript (Elsevier `elsarticle`, author-year).
+- `highlights.tex` — the required Highlights (3-5 bullets, <= 85 chars each).
+- `uddbart.bib` — bibliography (author-year keys).
+- `uddbart-replication.R` — reproduces the simulation study and the CML
+  application; writes `results-simulation.csv` and `figure-cml-calibration.pdf`.
 
 ## Build
 
@@ -19,22 +19,22 @@ Source for the R Journal submission. Not part of the R package build
    source("paper/uddbart-replication.R")
    ```
 
-   Insert the contents of `results-simulation.csv` into the simulation-study
-   table in `uddbart.tex` (the placeholder paragraph marks where).
+   Paste the contents of `results-simulation.csv` into Table 1 of
+   `uddbart-csda.tex` (the placeholder note marks the location), and include
+   `figure-cml-calibration.pdf` in the application section.
 
-2. Obtain the R Journal style files (`RJournal.sty`, `Rjournal.cls` and the
-   logo) from the R Journal author guidelines at
-   <https://journal.r-project.org/share/author-guide.pdf> and place them
-   alongside `RJwrapper.tex`, then:
+2. Obtain the Elsevier `elsarticle` class (bundled with most TeX distributions,
+   or from <https://www.elsevier.com/authors/policies-and-guidelines/latex-instructions>),
+   then:
 
    ```sh
    cd paper
-   pdflatex RJwrapper
-   bibtex   RJwrapper
-   pdflatex RJwrapper
-   pdflatex RJwrapper
+   pdflatex uddbart-csda
+   bibtex   uddbart-csda
+   pdflatex uddbart-csda
+   pdflatex uddbart-csda
    ```
 
-A modern alternative is the `rjtools` package, which produces the article from
-an R Markdown source; the `.tex` here can be ported to that template if
-preferred.
+## Submission checklist (CSDA / Elsevier)
+
+- Manuscript in `elsar

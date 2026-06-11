@@ -8,3 +8,13 @@
 ..Rcheck/
 *.tar.gz
 .DS_Store
+
+# LaTeX / paper build artifacts
+paper/*.log
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.pdf
+paper/*.spl
+paper/results-simulation.csv
