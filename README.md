@@ -66,4 +66,10 @@ versus a landmark Cox baseline, plus the CML application) are in `paper/`.
 
 ## Roadmap
 
-Version 0.1 (
+Version 0.1 (this release) uses engineered latent-state features. Version 0.2
+will add a recurrent (GRU) latent-state encoder; version 0.3 a fully Bayesian
+latent-state model with posterior sampling and credible intervals throughout.
+
+## License
+
+MIT © Xulin Pan

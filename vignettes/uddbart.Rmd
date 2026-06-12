@@ -88,4 +88,34 @@ predict(cml_fit, cml_long, nd, horizon = c(6, 12, 24))
 
 The package includes inverse-probability-of-censoring-weighted (IPCW) measures
 of predictive performance that operate directly on a prediction data frame, so
-they apply equally to `uddbart` and to any competing
+they apply equally to `uddbart` and to any competing model. Here we predict for
+the held-out-style cohort at a 12-month landmark and score discrimination and
+accuracy.
+
+```{r eval-metrics, eval = has_bart}
+ids <- sim$event$patient_id[ifelse(sim$event$delta == 1,
+                                   sim$event$R, sim$event$C) > 12]
+nd  <- data.frame(patient_id = ids, landmark = 12)
+pr  <- predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+
+brier_score(pr, sim$event)   # time-dependent + integrated Brier (attr "IBS")
+auc_td(pr, sim$event)        # cumulative/dynamic time-dependent AUC
+```
+
+Calibration compares predicted risk against the IPCW-observed event rate in
+bins of predicted risk:
+
+```{r eval-calib, eval = has_bart}
+calibration_table(pr, sim$event, horizon = 24, groups = 4)
+```
+
+A full simulation study benchmarking U-DDBART-IC against a landmark Cox baseline
+(parameter recovery and out-of-sample Brier/AUC) is provided in
+`paper/uddbart-replication.R`.
+
+## Roadmap
+
+Version 0.1 uses engineered latent-state features. Version 0.2 will replace
+them with a recurrent encoder
+$Z_{ij} = \mathrm{GRU}_\theta(Z_{i,j-1}, X_{ij}, \Delta t_{ij})$, and version
+0.3 a fully Bayesian latent-state model.

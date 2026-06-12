@@ -8,4 +8,10 @@
   `interval_survival_likelihood()`, `uddbart()`, and `predict.uddbart()` for
   the dynamic target `pi(t, tau) = 1 - S(t+tau)/S(t)`.
 * Predictive-performance evaluation with IPCW: `brier_score()` (time-dependent
-  and integrated Brier score), `auc_td()` 
+  and integrated Brier score), `auc_td()` (cumulative/dynamic time-dependent
+  AUC) and `calibration_table()`.
+* `print`, `summary` and `plot` methods.
+* Bundled anonymised CML molecular-monitoring cohort (`cml_long`, `cml_event`).
+* Functions that take a `seed` restore the caller's RNG state on exit.
+* An R Journal manuscript and reproducible replication script are provided in
+  `paper/` (excluded from the package build).

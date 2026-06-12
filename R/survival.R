@@ -62,4 +62,13 @@ compute_survival_from_hazard <- function(hazard, risk,
     risk[[id]], risk$interval, risk$t_end, haz_mean, surv_mean,
     stringsAsFactors = FALSE
   )
-  names(summ) <- c(id, "interval", "t_end", "hazard", "
+  names(summ) <- c(id, "interval", "t_end", "hazard", "surv")
+  if (nrow(H) > 1L) {
+    a <- (1 - level) / 2
+    ql <- apply(S, 2, stats::quantile, probs = a, names = FALSE)
+    qu <- apply(S, 2, stats::quantile, probs = 1 - a, names = FALSE)
+    summ$surv_lower <- ql
+    summ$surv_upper <- qu
+  }
+  list(surv_draws = S, summary = summ)
+}

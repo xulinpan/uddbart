@@ -38,9 +38,11 @@ interval endpoints. The framework returns landmark dynamic predictions of the
 form $\pi_i(t,\tau)=1-S_i(t+\tau)/S_i(t)$ with full posterior uncertainty. We
 describe estimation, give inverse-probability-of-censoring-weighted estimators of
 predictive accuracy (time-dependent Brier score and AUC, calibration), and study
-the method in a simulation experiment that benchmarks discrimination and
-calibration against a landmark Cox model. An application to predicting time to
-deep molecular response in chronic myeloid leukaemia illustrates the approach.
+the method in simulations---calibrated to a real cohort and including a
+misspecified scenario---that benchmark it against landmark Cox and discrete-time
+logistic baselines and assess posterior credible-interval coverage. An
+application to predicting time to deep molecular response in chronic myeloid
+leukaemia, with cross-validated evaluation, illustrates the approach.
 Open-source software implementing the method is available.
 \end{abstract}
 
@@ -274,38 +276,68 @@ equal terms.
 
 \subsection{Design}
 
-Data are generated from a latent linear log-biomarker trajectory
-$X^*_i(t) = b_{0i} + b_{1i} t$ with subject-specific intercept and slope; the
-event occurs when $X^*_i$ first crosses a response threshold, and is observed
-only at irregular visits, inducing interval censoring. Visit times follow a
-nominally quarterly schedule with multiplicative timing noise, and
-administrative censoring is applied. We vary the cohort size and the
-signal strength (slope variance). For each replicate we fit U-DDBART-IC and a
-landmark Cox model using the same engineered latent state, evaluating IPCW Brier
-score and time-dependent AUC \eqref{eq:brier}--\eqref{eq:auc} on an independent
-test cohort at landmark $t = 12$ months over horizons
-$\tau \in \{6, 12, 24\}$ months. Performance is averaged over replicates with
-Monte Carlo standard errors. The complete, seeded code is provided in the
-replication script accompanying the software.
+Generative parameters are \emph{calibrated to the real CML cohort} of
+Section~\ref{sec:application} (baseline marker mean and dispersion, follow-up
+range, and quarterly visit cadence). We use two data-generating mechanisms.
+Under the \emph{threshold} mechanism, a latent linear log-biomarker trajectory
+$X^*_i(t) = b_{0i} + b_{1i} t$ triggers the event when it first crosses a
+response threshold; the biomarker is observed with error only at irregular
+visits, inducing interval censoring. Under the \emph{hazard} mechanism, events
+are drawn from a \emph{known} discrete-time logistic hazard
+$\operatorname{logit}\lambda_{ik} = \alpha_0 + \alpha_1 X^*_i(a_{k-1}) +
+\alpha_2\,\mathrm{slope}_i(a_{k-1}) + \alpha_3 a_k$, so that the true dynamic
+risk $\pi_i(t,\tau)$ is available in closed form; a misspecified variant adds
+curvature to $X^*_i$ that the engineered features do not represent. We vary the
+cohort size $n \in \{200, 400\}$ and the signal strength (slope variance).
+
+For each replicate we fit U-DDBART-IC and two competitors that share the same
+engineered latent state---a landmark Cox model and a discrete-time
+logistic-GLM hazard---and evaluate the integrated IPCW Brier score and mean
+time-dependent AUC \eqref{eq:brier}--\eqref{eq:auc} on an independent test
+cohort at landmark $t = 12$ months over horizons $\tau \in \{6, 12, 24\}$
+months. Under the hazard mechanism we additionally assess the empirical coverage
+and mean width of the $95\%$ posterior credible intervals for
+$\pi_i(t,\tau)$ against the known truth. Performance is averaged over replicates
+with Monte Carlo standard errors. The complete, seeded code is provided in
+\texttt{simulation-study.R}.
 
 \subsection{Results}
 
-\emph{[Table~\ref{tab:sim} is populated by the replication script
-(\texttt{uddbart-replication.R}), which writes \texttt{results-simulation.csv}.
-Reported quantities: integrated Brier score and time-dependent AUC for
-U-DDBART-IC and the landmark Cox baseline, with Monte Carlo standard errors.]}
+\emph{[Tables~\ref{tab:sim} and~\ref{tab:cov} are populated by
+\texttt{simulation-study.R}, which writes \texttt{results-simulation.csv} and
+\texttt{results-coverage.csv}. Discrimination/accuracy for the three models, and
+credible-interval coverage for U-DDBART-IC, are inserted from those files.]}
 
 \begin{table}[t]
 \centering
-\caption{Out-of-sample predictive performance at landmark $t=12$ months
-(mean over replicates; Monte Carlo standard errors in parentheses).
-Lower Brier is better; higher AUC is better.}
+\caption{Out-of-sample predictive performance at landmark $t=12$ months,
+averaged over replicates (Monte Carlo standard errors in parentheses).
+Lower integrated Brier score (IBS) is better; higher time-dependent AUC is
+better.}
 \label{tab:sim}
+\begin{tabular}{llcc}
+\toprule
+Mechanism & Model & IBS & Time-dependent AUC \\
+\midrule
+Hazard    & U-DDBART-IC   & --- & --- \\
+          & Cox landmark  & --- & --- \\
+          & Discrete-GLM  & --- & --- \\
+Threshold & U-DDBART-IC   & --- & --- \\
+          & Cox landmark  & --- & --- \\
+          & Discrete-GLM  & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Frequentist coverage and mean width of $95\%$ posterior credible
+intervals for $\pi_i(t,\tau)$ under the known-hazard mechanism (landmark
+$t = 12$ months).}
+\label{tab:cov}
 \begin{tabular}{lccc}
 \toprule
- & \multicolumn{2}{c}{Brier score} & Time-dependent AUC \\
-\cmidrule(lr){2-3}
-Horizon $\tau$ (months) & U-DDBART-IC & Cox landmark & U-DDBART-IC vs.\ Cox \\
+Horizon $\tau$ (months) & Coverage & Mean CI width & Mean bias \\
 \midrule
 6   & --- & --- & --- \\
 12  & --- & --- & --- \\
@@ -318,12 +350,47 @@ Horizon $\tau$ (months) & U-DDBART-IC & Cox landmark & U-DDBART-IC vs.\ Cox \\
 \label{sec:application}
 
 We analyse an anonymised cohort of 84 imatinib-treated CML patients (67 events,
-17 right-censored) with irregular \emph{BCR-ABL} monitoring, in which the event
-is the first attainment of MR4.5. We fit U-DDBART-IC on a quarterly grid and
-form dynamic predictions of MR4.5 risk from a six-month landmark. Discrimination
-and calibration are summarised with the IPCW criteria of
-Section~\ref{sec:evaluation}. \emph{[Figure and numerical results produced by
-\texttt{uddbart-replication.R}.]}
+17 right-censored; median 5 visits per patient) with irregular \emph{BCR-ABL}
+monitoring, in which the event is the first attainment of MR4.5. We fit
+U-DDBART-IC on a quarterly grid and form dynamic predictions of MR4.5 risk from
+a six-month landmark. To avoid optimism we report $5$-fold cross-validated,
+out-of-fold predictions, scored with the IPCW criteria of
+Section~\ref{sec:evaluation} and compared against the same landmark Cox and
+discrete-time GLM baselines used in the simulation (Table~\ref{tab:app}).
+Figure~\ref{fig:cml} shows calibration at the 24-month horizon and
+Kaplan--Meier curves stratified by predicted-risk tertile, which separate the
+observed outcomes as expected if the predictions are informative. \emph{[Numbers
+in Table~\ref{tab:app} and the figures are produced by
+\texttt{application-cml.R}.]}
+
+\begin{table}[t]
+\centering
+\caption{Cross-validated out-of-fold predictive performance in the CML cohort
+(landmark $t = 6$ months). Lower Brier is better; higher AUC is better.}
+\label{tab:app}
+\begin{tabular}{llcc}
+\toprule
+Horizon $\tau$ (months) & Model & Brier & Time-dependent AUC \\
+\midrule
+12 & U-DDBART-IC  & --- & --- \\
+   & Cox landmark & --- & --- \\
+   & Discrete-GLM & --- & --- \\
+24 & U-DDBART-IC  & --- & --- \\
+   & Cox landmark & --- & --- \\
+   & Discrete-GLM & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{figure-cml-calibration.pdf}\hfill
+\includegraphics[width=0.48\textwidth]{figure-cml-km.pdf}
+\caption{CML application. Left: calibration of 24-month MR4.5 risk predictions
+from a six-month landmark (points near the diagonal indicate good calibration).
+Right: Kaplan--Meier MR4.5-free curves by predicted-risk tertile.}
+\label{fig:cml}
+\end{figure}
 
 \section{Discussion}
 \label{sec:discussion}

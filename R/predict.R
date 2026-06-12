@@ -112,3 +112,7 @@ predict.uddbart <- function(object, long, newdata, horizon,
     out[[r]] <- df[, c(id, setdiff(names(df), id))]
   }
   res <- do.call(rbind, out)
+  names(res)[names(res) == "landmark"] <- landmark
+  rownames(res) <- NULL
+  res
+}

@@ -8,4 +8,4 @@
 ^paper$
 ^doc$
 ^Meta$
-^cran-commen
+^cran-comments\.md$

@@ -9,12 +9,23 @@
 *.tar.gz
 .DS_Store
 
+# built vignette output
+vignettes/*.html
+vignettes/*.R
+
 # LaTeX / paper build artifacts
-paper/*.log
 paper/*.aux
 paper/*.bbl
 paper/*.blg
+paper/*.log
 paper/*.out
 paper/*.pdf
 paper/*.spl
-paper/results-simulation.csv
+paper/*.synctex
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.toc
+# generated analysis outputs
+paper/results-*.csv
+paper/figure-*.pdf
