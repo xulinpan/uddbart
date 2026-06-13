@@ -29,3 +29,6 @@ paper/*.toc
 # generated analysis outputs
 paper/results-*.csv
 paper/figure-*.pdf
+
+# submission bundle
+paper/*.zip
