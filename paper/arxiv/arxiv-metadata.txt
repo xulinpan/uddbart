@@ -1,0 +1,39 @@
+=== arXiv submission metadata (paste into the submission form) ===
+
+Title:
+  uddbart: Dynamic Interval-Censored Risk Prediction from Irregular
+  Longitudinal Biomarkers
+
+Authors:
+  Xulin Pan
+
+Primary category:
+  stat.ME  (Statistics - Methodology)
+Cross-list (optional):
+  stat.CO  (Computation), stat.AP (Applications)
+
+License:
+  arXiv non-exclusive license to distribute (default), or CC BY 4.0 if you
+  prefer maximal reuse.
+
+Comments (paste into the Comments field):
+  R package 'uddbart' available at https://github.com/xulinpan/uddbart .
+  Reproducible code and data included.
+
+Abstract (plain text):
+  Clinical monitoring produces biomarker trajectories sampled irregularly and
+  at patient-driven times, while the event of interest is often known only to
+  lie between two visits (interval censoring). Predicting such events
+  dynamically requires combining a longitudinal summary, a flexible hazard
+  model, and an interval-censored likelihood, a combination not provided by any
+  single package. The uddbart package implements a unified, reproducible
+  pipeline: each patient's biomarker history up to a landmark time is summarised
+  into a latent state, a discrete-time interval hazard is modelled on a
+  follow-up grid with logit-link Bayesian additive regression trees, survival
+  follows from the discrete-time product, and dynamic landmark predictions of
+  the form 1 - S(t + tau) / S(t) are returned with posterior uncertainty. The
+  package ships a generative simulator, inverse-probability-of-censoring-
+  weighted evaluation tools (time-dependent Brier score and AUC, calibration),
+  and an anonymised chronic myeloid leukaemia cohort. We describe the model and
+  the package interface and illustrate it on simulated and real data,
+  benchmarking against landmark Cox and discrete-time logistic baselines.

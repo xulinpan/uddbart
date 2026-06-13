@@ -1,0 +1,66 @@
+\begin{thebibliography}{9}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\doi}[1]{doi: #1}
+
+\bibitem[Anderson-Bergman(2017)]{anderson2017}
+C.~Anderson-Bergman.
+\newblock {icenReg}: Regression models for interval censored data in {R}.
+\newblock \emph{Journal of Statistical Software}, 81(12):1--23, 2017.
+\newblock \doi{10.18637/jss.v081.i12}.
+
+\bibitem[Chipman et~al.(2010)Chipman, George, and McCulloch]{chipman2010}
+H.~A. Chipman, E.~I. George, and R.~E. McCulloch.
+\newblock {BART}: {B}ayesian additive regression trees.
+\newblock \emph{The Annals of Applied Statistics}, 4(1):266--298, 2010.
+\newblock \doi{10.1214/09-AOAS285}.
+
+\bibitem[Gerds and Schumacher(2006)]{gerds2006}
+T.~A. Gerds and M.~Schumacher.
+\newblock Consistent estimation of the expected {B}rier score in general
+  survival models with right-censored event times.
+\newblock \emph{Biometrical Journal}, 48(6):1029--1040, 2006.
+\newblock \doi{10.1002/bimj.200610301}.
+
+\bibitem[Graf et~al.(1999)Graf, Schmoor, Sauerbrei, and Schumacher]{graf1999}
+E.~Graf, C.~Schmoor, W.~Sauerbrei, and M.~Schumacher.
+\newblock Assessment and comparison of prognostic classification schemes for
+  survival data.
+\newblock \emph{Statistics in Medicine}, 18(17-18):2529--2545, 1999.
+
+\bibitem[Rizopoulos(2016)]{rizopoulos2016}
+D.~Rizopoulos.
+\newblock The {R} package {JMbayes} for fitting joint models for longitudinal
+  and time-to-event data using {MCMC}.
+\newblock \emph{Journal of Statistical Software}, 72(7):1--46, 2016.
+\newblock \doi{10.18637/jss.v072.i07}.
+
+\bibitem[Sparapani et~al.(2016)Sparapani, Logan, McCulloch, and
+  Laud]{sparapani2016}
+R.~A. Sparapani, B.~R. Logan, R.~E. McCulloch, and P.~W. Laud.
+\newblock Nonparametric survival analysis using {B}ayesian additive regression
+  trees ({BART}).
+\newblock \emph{Statistics in Medicine}, 35(16):2741--2753, 2016.
+\newblock \doi{10.1002/sim.6893}.
+
+\bibitem[Sparapani et~al.(2021)Sparapani, Spanbauer, and
+  McCulloch]{sparapani2021}
+R.~Sparapani, C.~Spanbauer, and R.~McCulloch.
+\newblock Nonparametric machine learning and efficient computation with
+  {B}ayesian additive regression trees: The {BART} {R} package.
+\newblock \emph{Journal of Statistical Software}, 97(1):1--66, 2021.
+\newblock \doi{10.18637/jss.v097.i01}.
+
+\bibitem[Tutz and Schmid(2016)]{tutz2016}
+G.~Tutz and M.~Schmid.
+\newblock \emph{Modeling Discrete Time-to-Event Data}.
+\newblock Springer Series in Statistics. Springer, 2016.
+\newblock \doi{10.1007/978-3-319-28158-2}.
+
+\bibitem[van Houwelingen(2007)]{vanhouwelingen2007}
+H.~C. van Houwelingen.
+\newblock Dynamic prediction by landmarking in event history analysis.
+\newblock \emph{Scandinavian Journal of Statistics}, 34(1):70--85, 2007.
+\newblock \doi{10.1111/j.1467-9469.2006.00529.x}.
+
+\end{thebibliography}
