@@ -6,5 +6,5 @@ bibentry(
   author   = person("Xulin", "Pan"),
   year     = "2026",
   note     = "R package version 0.1.0",
-  url      = "https://github.com/xulinpanias/uddbart"
+  url      = "https://github.com/xulinpan/uddbart"
 )

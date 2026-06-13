@@ -1,7 +1,7 @@
 # uddbart
 
 <!-- badges: start -->
-[![R-CMD-check](https://github.com/xulinpanias/uddbart/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/xulinpanias/uddbart/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/xulinpan/uddbart/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/xulinpan/uddbart/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 **Unified Dynamic Deep BART for Interval-Censored Survival (U-DDBART-IC)**
