@@ -1,0 +1,43 @@
+Dear Editors of The R Journal,
+
+We submit "uddbart: Dynamic Interval-Censored Risk Prediction from Irregular
+Longitudinal Biomarkers" for consideration as a contributed research article.
+
+The paper describes the uddbart package, which provides a unified, reproducible
+pipeline for dynamic risk prediction when (i) a biomarker is measured
+irregularly over time and (ii) the event of interest is interval-censored
+between visits -- a combination common in clinical monitoring (our motivating
+example is time to deep molecular response in chronic myeloid leukaemia). No
+single existing R package covers this workflow: joint-model packages assume a
+parametric longitudinal trajectory, landmarking tools leave the hazard model to
+the user, BART-survival implementations target right-censored data with fixed
+covariates, and discrete-time / interval-censored packages do not summarise
+biomarker histories or use tree-based hazards.
+
+uddbart integrates four steps behind a single fit-and-predict interface: a
+modular latent-state summary of the biomarker history, a logit-link BART
+discrete-time interval hazard (built on the BART package), a discrete-time
+survival/interval-censored likelihood, and dynamic landmark predictions with
+posterior uncertainty. It additionally provides a calibrated generative
+simulator and inverse-probability-of-censoring-weighted evaluation tools
+(time-dependent Brier score and AUC, calibration) that apply to competing models
+on equal terms, plus an anonymised CML cohort for illustration.
+
+We believe the package is of interest to the R community working on clinical
+prediction, survival analysis, and longitudinal data. We present the model, the
+package interface, and illustrations on simulated and real data, benchmarking
+against landmark Cox and discrete-time logistic baselines; we report honestly
+that the tree-based hazard is competitive with, rather than superior to, these
+baselines in our settings, and discuss when its flexibility is expected to help.
+
+The manuscript is original and is not under consideration elsewhere. All code
+and data are provided and are reproducible; the bundled fast reproduction script
+(repro/run-all.R) completes well within ten minutes, while the figures and table
+values in the paper were produced with a larger number of replicates as noted.
+The package is being submitted to CRAN.
+
+Thank you for your consideration.
+
+Xulin Pan
+ORCID: 0000-0002-1072-2539
+xulinpanias@gmail.com
