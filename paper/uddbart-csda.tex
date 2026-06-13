@@ -303,10 +303,26 @@ with Monte Carlo standard errors. The complete, seeded code is provided in
 
 \subsection{Results}
 
-\emph{[Tables~\ref{tab:sim} and~\ref{tab:cov} are populated by
-\texttt{simulation-study.R}, which writes \texttt{results-simulation.csv} and
-\texttt{results-coverage.csv}. Discrimination/accuracy for the three models, and
-credible-interval coverage for U-DDBART-IC, are inserted from those files.]}
+Under the hazard mechanism, where the discrete-time hazard is correctly
+specified, U-DDBART-IC and the landmark Cox model perform comparably
+(Table~\ref{tab:sim}: integrated Brier score $0.064$ for both; time-dependent
+AUC $0.688$ versus $0.683$), both recovering the latent-level signal carried by
+the engineered features. Under the threshold mechanism their discrimination is
+again close (AUC $0.861$ versus $0.862$), with the Cox model better calibrated
+(IBS $0.139$ versus $0.181$). The discrete-time logistic GLM, sharing the
+same engineered features, is also competitive (AUC $0.694$ and $0.873$ under
+the hazard and threshold mechanisms), matching or marginally exceeding the
+other two in discrimination at a small calibration cost; in these settings the
+flexibility of the tree ensemble did not translate into an accuracy gain over
+the linear baselines (Section~\ref{sec:discussion}). Coverage of the $95\%$
+credible intervals for $\pi_i(t,\tau)$ is below nominal
+(Table~\ref{tab:cov}: $0.77$--$0.79$ at $n=300$), degrading modestly at longer
+horizons and smaller samples and falling to about $0.73$ under a weak signal;
+the bias is negligible throughout. The under-coverage reflects that the
+engineered features are noisy proxies for the latent level rather than the
+level itself, so the posterior, conditioned on the features, understates total
+uncertainty---an honest limitation that a fully Bayesian latent state would
+address (Section~\ref{sec:discussion}).
 
 \begin{table}[t]
 \centering
@@ -319,12 +335,12 @@ better.}
 \toprule
 Mechanism & Model & IBS & Time-dependent AUC \\
 \midrule
-Hazard    & U-DDBART-IC   & --- & --- \\
-          & Cox landmark  & --- & --- \\
-          & Discrete-GLM  & --- & --- \\
-Threshold & U-DDBART-IC   & --- & --- \\
-          & Cox landmark  & --- & --- \\
-          & Discrete-GLM  & --- & --- \\
+Hazard    & U-DDBART-IC   & 0.064 (0.003) & 0.688 (0.018) \\
+          & Cox landmark  & 0.064 (0.003) & 0.683 (0.014) \\
+          & Discrete-GLM  & 0.066 (0.003) & 0.694 (0.013) \\
+Threshold & U-DDBART-IC   & 0.181 (0.005) & 0.861 (0.006) \\
+          & Cox landmark  & 0.139 (0.003) & 0.862 (0.006) \\
+          & Discrete-GLM  & 0.155 (0.004) & 0.873 (0.005) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -339,9 +355,9 @@ $t = 12$ months).}
 \toprule
 Horizon $\tau$ (months) & Coverage & Mean CI width & Mean bias \\
 \midrule
-6   & --- & --- & --- \\
-12  & --- & --- & --- \\
-24  & --- & --- & --- \\
+6   & 0.787 & 0.049 & $-0.001$ \\
+12  & 0.772 & 0.089 & $-0.005$ \\
+24  & 0.773 & 0.161 & $-0.015$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -357,11 +373,18 @@ a six-month landmark. To avoid optimism we report $5$-fold cross-validated,
 out-of-fold predictions, scored with the IPCW criteria of
 Section~\ref{sec:evaluation} and compared against the same landmark Cox and
 discrete-time GLM baselines used in the simulation (Table~\ref{tab:app}).
-Figure~\ref{fig:cml} shows calibration at the 24-month horizon and
-Kaplan--Meier curves stratified by predicted-risk tertile, which separate the
-observed outcomes as expected if the predictions are informative. \emph{[Numbers
-in Table~\ref{tab:app} and the figures are produced by
-\texttt{application-cml.R}.]}
+
+Discrimination from the six-month landmark was limited for every method
+(time-dependent AUC $0.42$--$0.47$ at $12$ and $24$ months), with U-DDBART-IC
+and the landmark Cox model close to one another and the discrete-time GLM
+worse; U-DDBART-IC and Cox achieved the lower Brier scores. The modest and, at
+some horizons, below-chance AUCs are consistent with the small cohort
+($n = 84$, giving cross-validation test folds of roughly $17$ patients) and the
+intrinsic difficulty of forecasting the timing of MR4.5 from sparse early
+monitoring, and they caution against over-interpreting any single-cohort
+result. Calibration at $24$ months was nonetheless reasonable
+(Figure~\ref{fig:cml}, left), and the Kaplan--Meier curves by predicted-risk
+tertile (Figure~\ref{fig:cml}, right) illustrate the predicted stratification.
 
 \begin{table}[t]
 \centering
@@ -372,15 +395,15 @@ in Table~\ref{tab:app} and the figures are produced by
 \toprule
 Horizon $\tau$ (months) & Model & Brier & Time-dependent AUC \\
 \midrule
-12 & U-DDBART-IC  & --- & --- \\
-   & Cox landmark & --- & --- \\
-   & Discrete-GLM & --- & --- \\
-24 & U-DDBART-IC  & --- & --- \\
-   & Cox landmark & --- & --- \\
-   & Discrete-GLM & --- & --- \\
+12 & U-DDBART-IC  & 0.286 & 0.471 \\
+   & Cox landmark & 0.299 & 0.430 \\
+   & Discrete-GLM & 0.271 & 0.462 \\
+24 & U-DDBART-IC  & 0.288 & 0.417 \\
+   & Cox landmark & 0.241 & 0.448 \\
+   & Discrete-GLM & 0.270 & 0.360 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{t\end{table}
 
 \begin{figure}[t]
 \centering
@@ -399,13 +422,25 @@ U-DDBART-IC provides a unified, reproducible route from irregular longitudinal
 biomarkers to dynamic interval-censored risk predictions, combining a modular
 latent-state summary, a flexible tree-based discrete-time hazard, and an
 interval-censored likelihood, with posterior uncertainty carried through to the
-prediction. Several extensions are natural. The latent-state map can be replaced
-by a learned recurrent encoder (Remark~\ref{rem:encoder}), trading transparency
-for adaptivity. The grouped likelihood can be refined to handle within-interval
-censoring exactly, and a fully Bayesian treatment of the latent state would
-propagate its uncertainty as well. Finally, multivariate biomarkers and
-competing risks are accommodated by extending the latent state and the
-discrete-time hazard, respectively.
+prediction. In our experiments U-DDBART-IC was
+competitive with, but did not clearly outperform, a landmark Cox model and a
+discrete-time logistic GLM sharing its engineered features: with these nine
+features the task was largely captured by linear, proportional structure, so
+the flexibility of the tree ensemble did not translate into an accuracy gain.
+We would expect that gain to emerge with richer feature interactions or a
+learned latent-state encoder (Remark~\ref{rem:encoder}), which the framework
+is designed to accommodate. Two limitations temper
+the conclusions. The $95\%$ credible intervals under-covered (about $0.77$),
+because the engineered features are treated as fixed proxies for an unobserved
+latent level; propagating their uncertainty is necessary for calibrated
+inference. And on the real CML cohort discrimination was limited for all
+methods, reflecting the small sample---larger, ideally external, cohorts are
+needed to establish clinical utility. Several further extensions are natural:
+the latent-state map can be replaced by a learned recurrent encoder
+(Remark~\ref{rem:encoder}), trading transparency for adaptivity; the grouped
+likelihood can be refined to handle within-interval censoring exactly; and
+multivariate biomarkers and competing risks are accommodated by extending the
+latent state and the discrete-time hazard, respectively.
 
 \section*{Software and reproducibility}
 

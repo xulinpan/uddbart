@@ -1,0 +1,261 @@
+\title{uddbart: Dynamic Interval-Censored Risk Prediction from Irregular
+Longitudinal Biomarkers}
+\author{by Xulin Pan}
+
+\maketitle
+
+\abstract{
+Clinical monitoring produces biomarker trajectories sampled irregularly and at
+patient-driven times, while the event of interest is often known only to lie
+between two visits (interval censoring). Predicting such events dynamically---
+updating the risk as new measurements arrive---requires stitching together a
+longitudinal summary, a flexible hazard model, and an interval-censored
+likelihood, a combination not provided by any single \proglang{R} package. The
+\CRANpkg{uddbart} package implements U-DDBART-IC, a unified, reproducible
+pipeline: each patient's biomarker history up to a landmark time is summarised
+into a latent state, a discrete-time interval hazard is modelled on a
+follow-up grid with logit-link Bayesian additive regression trees
+(\CRANpkg{BART}), survival follows from the discrete-time product, and dynamic
+landmark predictions $\pi_i(t,\tau)=1-S_i(t+\tau)/S_i(t)$ are returned with
+posterior uncertainty. The package ships a generative simulator,
+inverse-probability-of-censoring-weighted (IPCW) evaluation tools (time-dependent
+Brier score and AUC, calibration), and an anonymised chronic myeloid leukaemia
+(CML) cohort. We describe the model and the package interface, and illustrate it
+on simulated and real data, benchmarking against landmark Cox and discrete-time
+logistic baselines.
+}
+
+\section{Introduction}
+
+Longitudinal biomarkers underpin modern disease monitoring, but their
+measurement schedules are rarely regular: visit times are driven by clinical
+practice, producing short, irregular, variable-length trajectories. The event
+of interest---reaching a response threshold, relapse, progression---is usually
+ascertained only at visits, so its time is \emph{interval-censored} between the
+last visit at which it had not occurred and the first at which it is detected.
+A representative example is chronic myeloid leukaemia (CML), where the
+\emph{BCR-ABL} transcript ratio is tracked for years and the clinically
+meaningful event is the first attainment of deep molecular response (MR4.5).
+
+The task is \emph{dynamic} prediction: conditional on the history up to a
+landmark time $t$, estimate the probability of the event within a horizon
+$\tau$, refreshed as data accrue. Three ingredients are needed: a map from an
+irregular, variable-length history to fixed-dimensional predictors; a hazard
+model flexible enough to capture non-linear effects without hand-specified
+forms; and an interval-censored likelihood with honest uncertainty.
+
+Existing \proglang{R} tools cover subsets of this. Joint models
+(\CRANpkg{JMbayes2}; \citealp{rizopoulos2016}) couple a parametric mixed model
+to a proportional-hazards submodel and support dynamic prediction by
+landmarking, but assume a parametric trajectory and linear association.
+Landmarking (\citealp{vanhouwelingen2007}; \CRANpkg{dynpred}) sidesteps the
+longitudinal model but leaves the hazard to the analyst. Bayesian additive
+regression trees \citep{chipman2010} give flexible non-parametric regression
+with calibrated uncertainty and have been extended to discrete-time survival
+\citep{sparapani2016,sparapani2021}, but the standard interfaces target
+right-censored data with fixed covariates. Discrete-time survival
+(\CRANpkg{discSurv}; \citealp{tutz2016}) and interval-censored estimation
+(\CRANpkg{icenReg}; \citealp{anderson2017}) handle the censoring structure but
+not biomarker summarisation or tree-based hazards.
+
+\CRANpkg{uddbart} unifies these ingredients behind a single fit-and-predict
+interface, adds a calibrated generative simulator, and provides IPCW evaluation
+tools that apply equally to competing models. Its contribution is the coherent,
+reproducible pipeline---not a claim that the tree-based hazard dominates simpler
+models, and indeed our illustrations show it is competitive with, rather than
+clearly superior to, landmark Cox and discrete-time logistic alternatives.
+
+\section{The U-DDBART-IC model}
+
+For subject $i$ we observe biomarkers $\{(t_{ij}, X_{ij})\}_{j=1}^{n_i}$ at
+irregular times $0 < t_{i1} < \cdots < t_{in_i}$. The event time $T_i$ is
+interval-censored, $L_i < T_i \le R_i$ ($\delta_i = 1$), or right-censored at
+$C_i$ ($\delta_i = 0$). Writing $\mathcal{H}_i(t)$ for the history up to $t$, the
+pipeline is $\mathcal{H}_i(t) \to Z_i(t) \to \lambda_i(t) \to S_i(t) \to T_i$.
+
+\emph{Latent state.} $Z_i(t)$ summarises $\mathcal{H}_i(t)$ using only
+information available at $t$. Version 0.1 uses nine interpretable trajectory
+features (current, baseline and previous biomarker; last visit gap; local
+slope; cumulative decline; best value; elapsed time; number of visits); the map
+is modular and could be replaced by a learned encoder.
+
+\emph{Discrete-time hazard.} On a grid $0 = a_0 < \cdots < a_K$ the interval
+hazard is $\mathrm{logit}(\lambda_{ik}) = f(Z_{ik}, a_k)$ with $f$ a logit-link
+BART ensemble \citep{chipman2010}, $Z_{ik}=Z_i(a_{k-1})$. Each at-risk interval
+contributes one Bernoulli observation $y_{ik}$, $1$ only in the interval where
+the event is first observed.
+
+\emph{Survival, likelihood, prediction.} Survival is the running product
+$S_i(a_k) = \prod_{\ell\le k}(1-\lambda_{i\ell})$. The interval-censored
+likelihood contribution is
+$\mathcal{L}_i = [S_i(L_i)-S_i(R_i)]^{\delta_i}[S_i(C_i)]^{1-\delta_i}$, and the
+dynamic target is $\pi_i(t,\tau) = 1 - S_i(t+\tau)/S_i(t)$, evaluated draw by
+draw across the BART posterior so the credible interval reflects posterior
+uncertainty.
+
+\section{Using the package}
+
+The pipeline runs end to end or stage by stage. The simulator produces data in
+the expected format (a long-format biomarker table and a patient-level
+interval-censoring table with columns \code{L}, \code{R}, \code{C},
+\code{delta}).
+
+\begin{example}
+library(uddbart)
+sim  <- simulate_uddbart_data(n = 300, seed = 1)
+fit  <- uddbart(sim$long, sim$event, grid_by = 3,
+                ntree = 50, ndpost = 500, nskip = 250, seed = 1)
+fit
+\end{example}
+
+The intermediate stages are exported: \code{prepare\_uddbart\_data()} builds the
+interval risk set on the follow-up grid, \code{construct\_latent\_state()}
+computes the nine-feature latent state, \code{fit\_bart\_hazard()} fits the
+logit-link BART hazard, \code{compute\_survival\_from\_hazard()} accumulates
+survival, and \code{interval\_survival\_likelihood()} returns the
+interval-censored (log-)likelihood. Dynamic predictions come from the
+\code{predict()} method:
+
+\begin{example}
+nd  <- data.frame(patient_id = sim$event$patient_id[1:3], landmark = 12)
+predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+\end{example}
+
+Predictive performance is assessed with IPCW estimators \citep{graf1999,
+gerds2006} that take a prediction data frame, so they apply to any competing
+model on equal terms:
+
+\begin{example}
+pr <- predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+brier_score(pr, sim$event)        # time-dependent + integrated Brier
+auc_td(pr, sim$event)             # cumulative/dynamic time-dependent AUC
+calibration_table(pr, sim$event, horizon = 24)
+\end{example}
+
+\code{print}, \code{summary} and \code{plot} methods complete the interface;
+\code{plot()} draws dynamic risk curves with posterior bands.
+
+\section{Illustrations}
+
+\subsection{Simulation}
+
+We calibrate the generative parameters to the bundled CML cohort and consider a
+\emph{threshold} mechanism (a linear latent trajectory crossing a response
+threshold) and a \emph{known discrete-time hazard} mechanism (for which the true
+$\pi_i(t,\tau)$ is available, enabling coverage assessment), with a misspecified
+curved variant. We fit U-DDBART-IC and two competitors sharing the same latent
+state---a landmark Cox model and a discrete-time logistic GLM---and evaluate
+out-of-sample at landmark $t = 12$ over horizons $\tau \in \{6,12,24\}$ months
+(\code{paper/run-all.R}).
+
+The three models are closely matched (Table~\ref{tab:sim}): under the
+correctly-specified hazard mechanism U-DDBART-IC, Cox and the GLM attain
+time-dependent AUC $0.69$, $0.68$ and $0.69$ at near-identical integrated Brier
+scores; under the threshold mechanism all reach AUC $\approx 0.86$--$0.87$. With
+these nine engineered features the task is largely captured by linear,
+proportional structure, so the flexible hazard does not improve on the linear
+baselines---an advantage we would expect to emerge with richer features or a
+learned encoder.
+
+\begin{table}[t]
+\centering
+\caption{Out-of-sample predictive performance at landmark $t=12$ months
+($n = 300$, strong signal; Monte Carlo standard errors in parentheses).}
+\label{tab:sim}
+\begin{tabular}{llcc}
+\toprule
+Mechanism & Model & IBS & Time-dependent AUC \\
+\midrule
+Hazard    & U-DDBART-IC  & 0.064 (0.003) & 0.688 (0.018) \\
+          & Cox landmark & 0.064 (0.003) & 0.683 (0.014) \\
+          & Discrete-GLM & 0.066 (0.003) & 0.694 (0.013) \\
+Threshold & U-DDBART-IC  & 0.181 (0.005) & 0.861 (0.006) \\
+          & Cox landmark & 0.139 (0.003) & 0.862 (0.006) \\
+          & Discrete-GLM & 0.155 (0.004) & 0.873 (0.005) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A useful by-product of the Bayesian formulation is uncertainty quantification.
+Under the known-hazard mechanism the $95\%$ credible intervals for
+$\pi_i(t,\tau)$ under-cover (Table~\ref{tab:cov}: about $0.77$ at $n=300$), with
+negligible bias, because the engineered features are treated as fixed proxies
+for an unobserved latent level; propagating their uncertainty (a fully Bayesian
+latent state) would be needed for nominal coverage.
+
+\begin{table}[t]
+\centering
+\caption{Coverage and mean width of $95\%$ posterior credible intervals for
+$\pi_i(t,\tau)$ under the known-hazard mechanism ($n = 300$, landmark
+$t = 12$).}
+\label{tab:cov}
+\begin{tabular}{lccc}
+\toprule
+Horizon $\tau$ (months) & Coverage & Mean CI width & Mean bias \\
+\midrule
+6  & 0.787 & 0.049 & $-0.001$ \\
+12 & 0.772 & 0.089 & $-0.005$ \\
+24 & 0.773 & 0.161 & $-0.015$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Application}
+
+The bundled \code{cml\_long} and \code{cml\_event} datasets contain anonymised
+\emph{BCR-ABL} monitoring for 84 imatinib-treated patients (67 events,
+17 censored). We form $5$-fold cross-validated dynamic predictions of MR4.5 risk
+from a six-month landmark. Discrimination is limited for all methods
+(time-dependent AUC $0.42$--$0.47$ at $12$--$24$ months; Table~\ref{tab:app}),
+consistent with the small cohort and the difficulty of the task; U-DDBART-IC and
+Cox give the lower Brier scores and calibration is reasonable
+(Figure~\ref{fig:cml}). The example is intended to demonstrate the workflow on
+real interval-censored data rather than to establish clinical utility, which
+would require a larger or external cohort.
+
+\begin{table}[t]
+\centering
+\caption{Cross-validated out-of-fold performance in the CML cohort (landmark
+$t = 6$ months).}
+\label{tab:app}
+\begin{tabular}{llcc}
+\toprule
+Horizon $\tau$ (months) & Model & Brier & Time-dependent AUC \\
+\midrule
+12 & U-DDBART-IC  & 0.286 & 0.471 \\
+   & Cox landmark & 0.299 & 0.430 \\
+   & Discrete-GLM & 0.271 & 0.462 \\
+24 & U-DDBART-IC  & 0.288 & 0.417 \\
+   & Cox landmark & 0.241 & 0.448 \\
+   & Discrete-GLM & 0.270 & 0.360 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\textwidth]{figure-cml-calibration.pdf}\hfill
+\includegraphics[width=0.48\textwidth]{figure-cml-km.pdf}
+\caption{CML application. Left: calibration of 24-month MR4.5 risk predictions
+from a six-month landmark. Right: Kaplan--Meier MR4.5-free curves by
+predicted-risk tertile.}
+\label{fig:cml}
+\end{figure}
+
+\section{Summary}
+
+\CRANpkg{uddbart} provides a unified, reproducible route from irregular
+longitudinal biomarkers to dynamic interval-censored risk predictions, with a
+modular latent state, a flexible discrete-time BART hazard, an interval-censored
+likelihood, and IPCW evaluation tooling. In our illustrations the tree-based
+hazard is competitive with landmark Cox and discrete-time logistic models;
+the package's value lies in the integrated pipeline and reproducible evaluation
+rather than in predictive superiority. Planned extensions replace the engineered
+latent state with a recurrent (GRU) encoder and add a fully Bayesian latent
+state, which we expect to improve both accuracy and calibration.
+
+\bibliography{uddbart}
+
+\address{Xulin Pan\\
+ORCID: 0000-0002-1072-2539\\
+\email{xulinpanias@gmail.com}}
