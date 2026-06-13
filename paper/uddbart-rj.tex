@@ -10,7 +10,7 @@ patient-driven times, while the event of interest is often known only to lie
 between two visits (interval censoring). Predicting such events dynamically---
 updating the risk as new measurements arrive---requires stitching together a
 longitudinal summary, a flexible hazard model, and an interval-censored
-likelihood, a combination not provided by any single \proglang{R} package. The
+likelihood, a combination not provided by any single R package. The
 \CRANpkg{uddbart} package implements U-DDBART-IC, a unified, reproducible
 pipeline: each patient's biomarker history up to a landmark time is summarised
 into a latent state, a discrete-time interval hazard is modelled on a
@@ -44,7 +44,7 @@ irregular, variable-length history to fixed-dimensional predictors; a hazard
 model flexible enough to capture non-linear effects without hand-specified
 forms; and an interval-censored likelihood with honest uncertainty.
 
-Existing \proglang{R} tools cover subsets of this. Joint models
+Existing R tools cover subsets of this. Joint models
 (\CRANpkg{JMbayes2}; \citealp{rizopoulos2016}) couple a parametric mixed model
 to a proportional-hazards submodel and support dynamic prediction by
 landmarking, but assume a parametric trajectory and linear association.

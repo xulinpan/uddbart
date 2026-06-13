@@ -1,0 +1,10 @@
+Initial check results: 
+
+SUCCESS: Submission has consistently named tex, bib, and R files
+SUCCESS: File and directory names are compliant.
+NOTE: Remove .log, .aux and .out files before submitting.
+SUCCESS: No problematic file found
+SUCCESS: Possible motivation letter found: motivation-letter.txt
+ERROR: Article title not in title case! Suggest title: Uddbart: Dynamic Interval-Censored Risk Prediction from Irregular Longitudinal Biomarkers.
+SUCCESS: Section titles formatted in sentence case.
+SUCCESS: Abstract formatted in plain text.
