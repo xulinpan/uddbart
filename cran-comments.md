@@ -1,6 +1,6 @@
 ## Submission
 
-This is a new submission: uddbart 0.1.0.
+This is an updated submission: uddbart 0.2.0.
 
 ## Test environments
 
@@ -30,6 +30,9 @@ the GitHub repository, which is public.
 * Longer integration tests use `skip_on_cran()`; unit tests for the data
   pipeline, survival accumulation and the closed-form interval-censored
   likelihood run unconditionally.
+* `BART` is now optional. When it is unavailable, `fit_bart_hazard()` uses a
+  `stats::glm()` fallback, and `uddbart(engine = "vi")` provides a lightweight
+  BART-free UDDBART-VI workflow.
 * The bundled CML datasets are anonymised, small (< 10 kB total) and
   gzip-compressed; `data-raw/prepare_datasets.R` regenerates them from the
   source CSVs.

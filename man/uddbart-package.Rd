@@ -13,7 +13,8 @@ S_i(t) \rightarrow T_i}.
 On a fixed follow-up grid \eqn{0 = a_0 < a_1 < \cdots < a_K}, the hazard for
 interval \eqn{(a_{k-1}, a_k]} is
 \eqn{\mathrm{logit}(\lambda_{ik}) = f_{\mathcal{B}}(Z_{ik}, a_k)}, a logit-link
-BART sum-of-trees (\code{\link[BART]{lbart}}). Survival follows from
+optional BART sum-of-trees, a glm fallback, or the UDDBART-VI approximation.
+Survival follows from
 \eqn{S_i(a_k) = \prod_{\ell \le k}(1 - \lambda_{i\ell})}, and the
 interval-censored likelihood contribution is
 \eqn{[S_i(L_i) - S_i(R_i)]^{\delta_i}[S_i(C_i)]^{1-\delta_i}}. Dynamic

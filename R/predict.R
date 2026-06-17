@@ -83,7 +83,7 @@ predict.uddbart <- function(object, long, newdata, horizon,
   Xbig <- do.call(rbind, blocks)
   colnames(Xbig) <- object$hazard$xnames
 
-  H <- .lbart_prob_predict(object$hazard$bart, Xbig)   # ndpost x (nL*Kl)
+  H <- .hazard_prob_predict(object$hazard, Xbig)       # draws x (nL*Kl)
   ndp <- nrow(H)
 
   out <- vector("list", nL)

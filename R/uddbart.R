@@ -17,8 +17,12 @@
 #' @param grid Optional grid from [make_followup_grid()]; built automatically
 #'   from `grid_by` if `NULL`.
 #' @param grid_by Grid spacing (months) used when `grid` is `NULL`.
+#' @param engine Hazard backend. `"bart"` uses optional BART with a glm
+#'   fallback; `"vi"` uses the lightweight UDDBART-VI approximation.
 #' @param ntree,ndpost,nskip,keepevery,sparse BART hyper-parameters passed to
-#'   [fit_bart_hazard()].
+#'   [fit_bart_hazard()] when `engine = "bart"`.
+#' @param vi_prior_sd,vi_max_iter,vi_tol UDDBART-VI controls used when
+#'   `engine = "vi"`.
 #' @param seed Optional integer seed.
 #' @param verbose Logical; print progress.
 #'
@@ -40,9 +44,12 @@ uddbart <- function(long, event,
                     id = "patient_id", time = "t_months", marker = "log_mrd",
                     L = "L", R = "R", C = "C", delta = "delta",
                     grid = NULL, grid_by = 3,
+                    engine = c("bart", "vi"),
                     ntree = 200L, ndpost = 1000L, nskip = 250L,
                     keepevery = 1L, sparse = FALSE,
+                    vi_prior_sd = 2.5, vi_max_iter = 100L, vi_tol = 1e-6,
                     seed = NULL, verbose = FALSE) {
+  engine <- match.arg(engine)
   .require_cols(long, c(id, time, marker), "long")
 
   if (verbose) message("uddbart: preparing interval risk set ...")
@@ -53,13 +60,20 @@ uddbart <- function(long, event,
   Z <- construct_latent_state(long, prep$risk, id = id, time = time,
                               marker = marker)
 
-  if (verbose) message("uddbart: fitting logit-link BART hazard ...")
-  haz <- fit_bart_hazard(Z, prep$risk$t_end, prep$risk$y,
-                         ntree = ntree, ndpost = ndpost, nskip = nskip,
-                         keepevery = keepevery, sparse = sparse,
-                         seed = seed, verbose = verbose)
+  if (verbose) message("uddbart: fitting logit-link interval hazard ...")
+  haz <- if (identical(engine, "vi")) {
+    fit_uddbart_vi(Z, prep$risk$t_end, prep$risk$y,
+                   prior_sd = vi_prior_sd, max_iter = vi_max_iter,
+                   tol = vi_tol, ndraw = ndpost, seed = seed,
+                   verbose = verbose)
+  } else {
+    fit_bart_hazard(Z, prep$risk$t_end, prep$risk$y,
+                    ntree = ntree, ndpost = ndpost, nskip = nskip,
+                    keepevery = keepevery, sparse = sparse,
+                    seed = seed, verbose = verbose)
+  }
 
-  H <- .lbart_prob_train(haz$bart)
+  H <- .hazard_prob_train(haz)
   surv <- compute_survival_from_hazard(H, prep$risk, id = id)
   ll <- interval_survival_likelihood(surv$summary, prep$event, id = id)
 
@@ -77,7 +91,8 @@ uddbart <- function(long, event,
       n_patients = length(unique(prep$risk[[id]])),
       n_intervals = nrow(prep$risk),
       n_events = sum(prep$risk$y),
-      ndpost = ndpost
+      ndpost = nrow(H),
+      engine = haz$method
     ),
     class = "uddbart"
   )

@@ -11,8 +11,8 @@ print.uddbart <- function(x, ...) {
               x$n_intervals, x$n_events))
   cat(sprintf("Grid             : %d points, [%g, %g]\n",
               length(x$grid), min(x$grid), max(x$grid)))
-  cat(sprintf("Latent state     : 9 engineered features (v0.1)\n"))
-  cat(sprintf("Hazard           : logit-link BART\n"))
+  cat(sprintf("Latent state     : 9 engineered features (v0.2)\n"))
+  cat(sprintf("Hazard           : %s\n", x$engine))
   cat(sprintf("Interval loglik  : %.2f\n", x$loglik))
   invisible(x)
 }

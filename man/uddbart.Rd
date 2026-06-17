@@ -16,11 +16,15 @@ uddbart(
   delta = "delta",
   grid = NULL,
   grid_by = 3,
+  engine = c("bart", "vi"),
   ntree = 200L,
   ndpost = 1000L,
   nskip = 250L,
   keepevery = 1L,
   sparse = FALSE,
+  vi_prior_sd = 2.5,
+  vi_max_iter = 100L,
+  vi_tol = 1e-06,
   seed = NULL,
   verbose = FALSE
 )
@@ -44,8 +48,14 @@ event indicator in \code{event}.}
 
 \item{grid_by}{Grid spacing (months) used when \code{grid} is \code{NULL}.}
 
+\item{engine}{Hazard backend. \code{"bart"} uses optional BART with a glm
+fallback; \code{"vi"} uses the lightweight UDDBART-VI approximation.}
+
 \item{ntree, ndpost, nskip, keepevery, sparse}{BART hyper-parameters passed to
-\code{\link{fit_bart_hazard}}.}
+\code{\link{fit_bart_hazard}} when \code{engine = "bart"}.}
+
+\item{vi_prior_sd, vi_max_iter, vi_tol}{UDDBART-VI controls used when
+\code{engine = "vi"}.}
 
 \item{seed}{Optional integer seed.}
 
@@ -64,14 +74,15 @@ endpoints, column-name metadata, and the \code{call}.
 \description{
 End-to-end fit of the U-DDBART-IC pipeline: prepare the interval-censored risk
 set on a discrete grid, build the engineered latent state, fit the logit-link
-BART interval hazard, accumulate the discrete-time survival and evaluate the
-interval-censored likelihood.
+interval hazard, accumulate the discrete-time survival and evaluate the
+interval-censored likelihood. The interval hazard can be fitted with optional
+BART, a glm fallback, or the lightweight UDDBART-VI backend.
 }
 \examples{
 \donttest{
 sim <- simulate_uddbart_data(n = 40, seed = 1)
 fit <- uddbart(sim$long, sim$event, grid_by = 3,
-               ntree = 20, ndpost = 50, nskip = 25, seed = 1)
+               engine = "vi", ndpost = 50, seed = 1)
 fit
 }
 }
