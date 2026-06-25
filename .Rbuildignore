@@ -1,5 +1,6 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^\.git$
 ^data-raw$
 ^LICENSE\.md$
 ^README\.md$
@@ -9,3 +10,8 @@
 ^doc$
 ^Meta$
 ^cran-comments\.md$
+^README\.Rmd$
+^CRAN-SUBMISSION$
+^tmp-rbuild$
+^tmp-cran-build$
+^tmp-cran-lib$

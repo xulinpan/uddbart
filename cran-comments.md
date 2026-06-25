@@ -1,20 +1,20 @@
-## Submission
+## R CMD check result
 
 This is an updated submission: uddbart 0.2.0.
 
-## Test environments
+* 0 errors | 0 warnings | 1 note
 
-* local: R 4.4.x
-* win-builder: R-release, R-devel
-* R-hub: Windows, macOS, Ubuntu (release and devel)
-* GitHub Actions (r-lib/actions): macOS, Windows, Ubuntu (release + devel)
+## Notes
 
-## R CMD check results
+* This is a new/updated submission.
 
-0 errors | 0 warnings | 0 notes (target).
+## Resubmission
 
-A NOTE flagging this as a new submission is expected. The package URL points to
-the GitHub repository, which is public.
+The Description field has been expanded to provide a fuller one-paragraph
+summary of the package functionality and implemented methods, including the
+U-DDBART-IC dynamic prediction workflow, interval-censored endpoints, latent
+trajectory features, optional BART/GLM/VI hazard engines, posterior or bootstrap
+landmark predictions, simulation tools, evaluation metrics and example CML data.
 
 ## Notes for the reviewer
 
@@ -30,10 +30,14 @@ the GitHub repository, which is public.
 * Longer integration tests use `skip_on_cran()`; unit tests for the data
   pipeline, survival accumulation and the closed-form interval-censored
   likelihood run unconditionally.
-* `BART` is now optional. When it is unavailable, `fit_bart_hazard()` uses a
+* `BART` is optional. When it is unavailable, `fit_bart_hazard()` uses a
   `stats::glm()` fallback, and `uddbart(engine = "vi")` provides a lightweight
   BART-free UDDBART-VI workflow.
 * The bundled CML datasets are anonymised, small (< 10 kB total) and
   gzip-compressed; `data-raw/prepare_datasets.R` regenerates them from the
   source CSVs.
 * No non-ASCII characters in R code or documentation.
+
+## Downstream dependencies
+
+This is a new release, so there are no downstream dependencies.

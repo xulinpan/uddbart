@@ -8,23 +8,24 @@ Authors@R:
            comment = c(ORCID = "0000-0002-1072-2539"))
 Author: Xulin Pan [aut, cre] (<https://orcid.org/0000-0002-1072-2539>)
 Maintainer: Xulin Pan <xulinpanias@gmail.com>
-Description: A unified latent-state Bayesian nonparametric survival framework
-    for irregularly sampled longitudinal biomarker data with interval-censored
-    event times (U-DDBART-IC). Biomarker histories are summarised into a latent
-    molecular-response state, a discrete-time interval hazard is modelled on a
-    fixed follow-up grid with optional logit-link Bayesian Additive Regression
-    Trees ('BART'), a generalized linear model fallback, or a lightweight
-    variational approximation, survival probabilities follow from the
-    discrete-time product, and the interval-censored likelihood links the model
-    to observed left/right interval endpoints. The fitted model produces
-    dynamic, landmark-based risk
-    predictions of the form 1 - S(t + tau) / S(t) with full posterior
-    uncertainty. The method is motivated by predicting time to deep molecular
-    response (MR4.5) from BCR-ABL monitoring in chronic myeloid leukaemia, but
-    applies to any irregular-longitudinal, interval-censored setting. Version
-    0.2 represents the latent state with engineered trajectory features; later
-    versions will add a recurrent (GRU) latent-state encoder and fully Bayesian
-    latent-state sampling.
+Description: Implements U-DDBART-IC, a unified Bayesian workflow for dynamic
+    risk prediction from irregular longitudinal biomarkers when event times are
+    interval-censored between clinical visits. The package turns long-format
+    biomarker histories and patient-level interval endpoints L, R, C and delta
+    into a discrete-time follow-up grid, summarises each landmark history with
+    nine interpretable trajectory features (current, baseline and previous
+    biomarker values, last visit gap, local slope, cumulative decline, best
+    value, elapsed time and visit count), fits discrete-time interval hazards
+    using optional logit-link Bayesian additive regression trees, a generalized
+    linear model fallback, or a lightweight variational approximation,
+    accumulates survival from the discrete-time product, and evaluates the
+    interval-censored likelihood. Fitted models return landmark risk
+    predictions over user-specified horizons with posterior or bootstrap
+    uncertainty by evaluating survival ratios across fitted hazard draws.
+    Utilities are provided for simulation, staged model fitting, plotting and
+    summarising dynamic risk curves, IPCW Brier scores, cumulative/dynamic
+    time-dependent area under the curve, calibration tables, and an anonymised
+    chronic myeloid leukaemia molecular-monitoring example data set.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Language: en-US

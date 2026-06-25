@@ -120,7 +120,10 @@ gen_hazard_dgp <- function(n, grid_by, max_fu, sigma,
 
 LANDMARK <- 12
 HORIZONS <- c(6, 12, 24)
-BART_ARGS <- list(grid_by = 3, ntree = 50, ndpost = 400, nskip = 200)
+## Posterior size kept modest: the discrete-time risk set already gives the
+## sampler many rows, and dynamic-prediction summaries are stable well below
+## the BART defaults. Raise ndpost/nskip for a final production run if desired.
+BART_ARGS <- list(grid_by = 3, ntree = 50, ndpost = 150, nskip = 100)
 
 one_rep <- function(rep_id, scenario) {
   n <- scenario$n; grid_by <- BART_ARGS$grid_by
@@ -183,19 +186,51 @@ one_rep <- function(rep_id, scenario) {
 
 ## ---- 3. scenario grid and run ---------------------------------------------
 
-N_REP <- 20                       # increase for tighter Monte Carlo error
-scenarios <- expand.grid(
-  dgp = c("threshold", "hazard"),
-  n = c(200L, 400L),
-  signal = c("strong", "weak"),
-  curved = FALSE, stringsAsFactors = FALSE)
-## add a misspecified (curved-trajectory) hazard scenario
-scenarios <- rbind(scenarios,
-  data.frame(dgp = "hazard", n = 400L, signal = "strong", curved = TRUE))
+N_REP <- 15                       # increase for tighter Monte Carlo error
+## A focused, computationally tractable scenario set: both mechanisms, a
+## sample-size contrast (150 vs 300), a signal contrast (strong vs weak), and a
+## misspecified (curved-trajectory) variant. Cohort size is capped at 300 to
+## keep the discrete-time BART fits fast; raise n / add rows for a final run.
+scenarios <- rbind(
+  data.frame(dgp = "threshold", n = 300L, signal = "strong", curved = FALSE),
+  data.frame(dgp = "hazard",    n = 300L, signal = "strong", curved = FALSE),
+  data.frame(dgp = "hazard",    n = 150L, signal = "strong", curved = FALSE),
+  data.frame(dgp = "hazard",    n = 300L, signal = "weak",   curved = FALSE),
+  data.frame(dgp = "hazard",    n = 300L, signal = "strong", curved = TRUE),
+  stringsAsFactors = FALSE)
+
+agg <- function(x) c(m = mean(x, na.rm = TRUE),
+                     se = stats::sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x))))
+
+## Aggregate whatever has accumulated so far and write the CSVs. Called after
+## every scenario so a partial run still leaves usable results on disk.
+write_summaries <- function(acc_all, cov_all) {
+  acc <- do.call(rbind, acc_all)
+  if (!is.null(acc) && nrow(acc)) {
+    acc_sum <- do.call(rbind, by(acc,
+      acc[c("dgp", "n", "signal", "curved", "model")],
+      function(d) data.frame(d[1, c("dgp", "n", "signal", "curved", "model")],
+        ibs = agg(d$ibs)["m"], ibs_se = agg(d$ibs)["se"],
+        auc = agg(d$auc)["m"], auc_se = agg(d$auc)["se"])))
+    rownames(acc_sum) <- NULL
+    utils::write.csv(acc_sum, "paper/results-simulation.csv", row.names = FALSE)
+  }
+  cov <- do.call(rbind, cov_all[!vapply(cov_all, is.null, logical(1))])
+  if (!is.null(cov) && nrow(cov)) {
+    cov_sum <- do.call(rbind, by(cov,
+      cov[c("n", "signal", "curved", "horizon")],
+      function(d) data.frame(d[1, c("n", "signal", "curved", "horizon")],
+        coverage = mean(d$coverage), ci_width = mean(d$ci_width),
+        bias = mean(d$bias))))
+    rownames(cov_sum) <- NULL
+    utils::write.csv(cov_sum, "paper/results-coverage.csv", row.names = FALSE)
+  }
+}
 
 acc_all <- list(); cov_all <- list()
+t0 <- Sys.time()
 for (s in seq_len(nrow(scenarios))) {
-  sc <- scenarios[s, ]
+  sc <- scenarios[s, ]; ts <- Sys.time()
   message(sprintf("[%d/%d] dgp=%s n=%d signal=%s curved=%s",
                   s, nrow(scenarios), sc$dgp, sc$n, sc$signal, sc$curved))
   for (r in seq_len(N_REP)) {
@@ -203,31 +238,12 @@ for (s in seq_len(nrow(scenarios))) {
       message("  rep ", r, " failed: ", conditionMessage(e)); NULL })
     if (!is.null(res)) { acc_all[[length(acc_all) + 1]] <- res$acc
                          cov_all[[length(cov_all) + 1]] <- res$cov }
+    if (r %% 5 == 0) message("    ", r, "/", N_REP, " reps")
   }
+  write_summaries(acc_all, cov_all)          # incremental, crash-safe save
+  message(sprintf("  scenario %.1f min | total %.1f min",
+                  as.numeric(difftime(Sys.time(), ts, units = "mins")),
+                  as.numeric(difftime(Sys.time(), t0, units = "mins"))))
 }
-acc <- do.call(rbind, acc_all)
-cov <- do.call(rbind, cov_all[!vapply(cov_all, is.null, logical(1))])
-
-## ---- 4. summarise ---------------------------------------------------------
-
-agg <- function(x) c(m = mean(x, na.rm = TRUE),
-                     se = stats::sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x))))
-acc_sum <- do.call(rbind, by(acc, acc[c("dgp","n","signal","curved","model")],
-  function(d) data.frame(d[1, c("dgp","n","signal","curved","model")],
-    ibs = agg(d$ibs)["m"], ibs_se = agg(d$ibs)["se"],
-    auc = agg(d$auc)["m"], auc_se = agg(d$auc)["se"])))
-rownames(acc_sum) <- NULL
-utils::write.csv(acc_sum, "paper/results-simulation.csv", row.names = FALSE)
-message("Wrote paper/results-simulation.csv")
-print(acc_sum, digits = 3)
-
-if (!is.null(cov) && nrow(cov)) {
-  cov_sum <- do.call(rbind, by(cov, cov[c("n","signal","curved","horizon")],
-    function(d) data.frame(d[1, c("n","signal","curved","horizon")],
-      coverage = mean(d$coverage), ci_width = mean(d$ci_width),
-      bias = mean(d$bias))))
-  rownames(cov_sum) <- NULL
-  utils::write.csv(cov_sum, "paper/results-coverage.csv", row.names = FALSE)
-  message("Wrote paper/results-coverage.csv")
-  print(cov_sum, digits = 3)
-}
+message("Wrote paper/results-simulation.csv and paper/results-coverage.csv")
+print(utils::read.csv("paper/results-simulation.csv"), digits = 3)

@@ -1,121 +1,169 @@
 ---
-title: "U-DDBART-IC: dynamic interval-censored risk with uddbart"
+title: "uddbart: Dynamic Interval-Censored Risk Prediction"
+author: "Xulin Pan"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{U-DDBART-IC: dynamic interval-censored risk with uddbart}
+  %\VignetteIndexEntry{uddbart: Dynamic Interval-Censored Risk Prediction}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
-has_bart <- requireNamespace("BART", quietly = TRUE)
+```{r, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
 ```
 
-## The model
+# Overview
 
-`uddbart` implements **U-DDBART-IC**, a unified latent-state survival model for
-irregular longitudinal biomarkers with interval-censored events. The data flow
-is
+The `uddbart` package provides tools for dynamic risk prediction from irregular longitudinal biomarker data with interval-censored outcomes.
 
-$$\mathcal{H}_i(t) \to Z_i(t) \to \lambda_i(t) \to S_i(t) \to T_i,$$
+The package is designed for studies where patients are followed over time, biomarker measurements are collected at irregular visit times, and the clinical event is known only to occur between two observation times.
 
-biomarker history, latent state, interval hazard, survival, event time. On a
-discrete follow-up grid $0=a_0<\cdots<a_K$ the hazard is a logit-link BART,
+A motivating example is chronic myeloid leukemia (CML), where patients are monitored using repeated BCR--ABL measurements and the event of interest is deep molecular response.
 
-$$\mathrm{logit}(\lambda_{ik}) = f_{\mathcal{B}}(Z_{ik}, a_k),\qquad
-S_i(a_k) = \prod_{\ell\le k}(1-\lambda_{i\ell}),$$
+# Installation
 
-and dynamic prediction returns $\pi_i(t,\tau) = 1 - S_i(t+\tau)/S_i(t)$.
+```{r, eval=FALSE}
+install.packages("uddbart")
+```
 
-## A simulated example
+The development version can be installed from GitHub:
 
-```{r sim}
+```{r, eval=FALSE}
+# install.packages("pak")
+pak::pak("xulinpan/uddbart")
+```
+
+# Load the package
+
+```{r setup}
 library(uddbart)
-sim <- simulate_uddbart_data(n = 80, seed = 1)
-str(sim$event)
 ```
 
-The pipeline can be run step by step:
+# Example data
 
-```{r steps}
-prep <- prepare_uddbart_data(sim$long, sim$event, grid_by = 3)
-head(prep$risk)
-Z <- construct_latent_state(sim$long, prep$risk)
-head(round(Z, 2))
+The package includes two example datasets:
+
+```{r}
+data("cml_long", package = "uddbart")
+data("cml_event", package = "uddbart")
 ```
 
-Or end to end with `uddbart()`:
+The longitudinal dataset contains repeated biomarker measurements:
 
-```{r fit, eval = has_bart}
-fit <- uddbart(sim$long, sim$event, grid_by = 3,
-               ntree = 30, ndpost = 100, nskip = 50, seed = 1)
-fit
-summary(fit)
+```{r}
+head(cml_long)
 ```
 
-## Dynamic prediction
+The event dataset contains interval-censored outcome information:
 
-Predict the risk of the event within 6, 12 and 24 months of a 12-month
-landmark:
-
-```{r predict, eval = has_bart}
-nd <- data.frame(patient_id = sim$event$patient_id[1:3], landmark = 12)
-predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+```{r}
+head(cml_event)
 ```
 
-A risk curve, with posterior band:
+# Data structure
 
-```{r plot, eval = has_bart, fig.width = 6, fig.height = 4}
-curve <- predict(fit, sim$long, nd, horizon = seq(3, 36, by = 3))
-plot(fit, curve, what = "risk")
+The longitudinal biomarker data should contain one row per patient visit. A typical structure is:
+
+```{r, eval=FALSE}
+head(cml_long)
 ```
 
-## Real CML data
+Required columns are usually:
 
-The package bundles an anonymised CML cohort (84 patients, time to MR4.5),
-already in the `L`/`R`/`C`/`delta` interval-censored format.
+- `patient_id`: patient identifier
+- `t_months`: visit time
+- `log_mrd`: longitudinal biomarker value
 
-```{r cml, eval = has_bart}
-data(cml_long); data(cml_event)
-cml_fit <- uddbart(cml_long, cml_event, grid_by = 3,
-                   ntree = 30, ndpost = 100, nskip = 50, seed = 1)
-nd <- data.frame(patient_id = cml_event$patient_id[3], landmark = 6)
-predict(cml_fit, cml_long, nd, horizon = c(6, 12, 24))
+The event data should contain one row per patient:
+
+```{r, eval=FALSE}
+head(cml_event)
 ```
 
-## Evaluating predictions
+Required columns are usually:
 
-The package includes inverse-probability-of-censoring-weighted (IPCW) measures
-of predictive performance that operate directly on a prediction data frame, so
-they apply equally to `uddbart` and to any competing model. Here we predict for
-the held-out-style cohort at a 12-month landmark and score discrimination and
-accuracy.
+- `patient_id`: patient identifier
+- `L`: left endpoint of the event interval
+- `R`: right endpoint of the event interval
+- `C`: censoring time
+- `delta`: event indicator
 
-```{r eval-metrics, eval = has_bart}
-ids <- sim$event$patient_id[ifelse(sim$event$delta == 1,
-                                   sim$event$R, sim$event$C) > 12]
-nd  <- data.frame(patient_id = ids, landmark = 12)
-pr  <- predict(fit, sim$long, nd, horizon = c(6, 12, 24))
+# Fitting a model
 
-brier_score(pr, sim$event)   # time-dependent + integrated Brier (attr "IBS")
-auc_td(pr, sim$event)        # cumulative/dynamic time-dependent AUC
+The following example demonstrates the basic workflow.
+
+For CRAN checking, the full model fit is not evaluated in this vignette because Bayesian tree fitting can take time.
+
+```{r, eval=FALSE}
+fit <- uddbart(
+  long_data = cml_long,
+  event_data = cml_event,
+  landmark = c(6, 12),
+  horizon = 12,
+  ntree = 20,
+  ndpost = 50,
+  nskip = 25,
+  seed = 1
+)
 ```
 
-Calibration compares predicted risk against the IPCW-observed event rate in
-bins of predicted risk:
+# Prediction
 
-```{r eval-calib, eval = has_bart}
-calibration_table(pr, sim$event, horizon = 24, groups = 4)
+After fitting a model, predicted risks can be obtained using `predict()`.
+
+```{r, eval=FALSE}
+pred <- predict(fit)
+
+head(pred)
 ```
 
-A full simulation study benchmarking U-DDBART-IC against a landmark Cox baseline
-(parameter recovery and out-of-sample Brier/AUC) is provided in
-`paper/uddbart-replication.R`.
+The predicted values represent individualized probabilities of experiencing the event within the specified prediction horizon after each landmark time.
 
-## Roadmap
+# Model output
 
-Version 0.1 uses engineered latent-state features. Version 0.2 will replace
-them with a recurrent encoder
-$Z_{ij} = \mathrm{GRU}_\theta(Z_{i,j-1}, X_{ij}, \Delta t_{ij})$, and version
-0.3 a fully Bayesian latent-state model.
+A fitted `uddbart` object typically contains:
+
+```{r, eval=FALSE}
+str(fit)
+```
+
+Common components include:
+
+- landmark-specific prediction data
+- posterior risk estimates
+- fitted Bayesian tree model
+- model settings
+- prediction horizon
+
+# Practical interpretation
+
+For a landmark time \(s\) and prediction horizon \(\Delta\), `uddbart` estimates:
+
+\[
+P(T \le s + \Delta \mid T > s, \mathcal{H}(s)),
+\]
+
+where \(T\) is the event time and \(\mathcal{H}(s)\) is the longitudinal biomarker history observed before or at time \(s\).
+
+In the CML example, this can be interpreted as:
+
+> the probability that a patient will achieve deep molecular response within the next prediction window, given their observed BCR--ABL monitoring history up to the landmark time.
+
+# Notes for CRAN
+
+The computationally intensive examples are wrapped in `eval=FALSE` so that the vignette can be built quickly during CRAN checks.
+
+Users can copy and run these examples interactively after installing all required dependencies.
+
+# References
+
+Chipman, H. A., George, E. I., and McCulloch, R. E. (2010). BART: Bayesian additive regression trees. *The Annals of Applied Statistics*, 4(1), 266--298.
+
+Rizopoulos, D. (2011). Dynamic predictions and prospective accuracy in joint models for longitudinal and time-to-event data. *Biometrics*, 67(3), 819--829.
+
+van Houwelingen, H. C., and Putter, H. (2012). *Dynamic Prediction in Clinical Survival Analysis*. CRC Press.
